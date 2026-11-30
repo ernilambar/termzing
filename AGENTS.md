@@ -6,11 +6,6 @@
 running a real shell on a PTY. Go module `github.com/ernilambar/termiz`, with
 `go-gui` for windowing/rendering and `go-term` for terminal emulation.
 
-## Status
-
-Archived after 0.1.4. No further development is planned; the repository is a
-final-state record.
-
 ## Setup
 
 Go 1.27.4+ (see `go.mod`) on macOS 15+ Apple silicon with a C toolchain: the
@@ -119,10 +114,10 @@ The version lives only in `const version` in `main.go`.
 ## Changelog
 
 `CHANGELOG.md` is managed with [flatlog](https://github.com/ernilambar/flatlog)
-via `npx @nilambar/flatlog`; no dependency is added to the repo. The project is
-archived, so 0.1.4 is the final release and there is no unreleased block.
+via `npx @nilambar/flatlog`; no dependency is added to the repo. There is no
+unreleased block at present.
 Released headers are `## X.Y.Z - YYYY-MM-DD`, newest first; bullets stay flat
-and grouped `Added:` → `Changed:` → `Fixed:`. Validate the final file with
+and grouped `Added:` → `Changed:` → `Fixed:`. Validate the file with
 `npx @nilambar/flatlog validate 0.1.4`, which also checks that the topmost
 release matches `const version`; `get-release-notes` prints the bullets for a
 release. See flatlog's `CHANGELOG_GUIDE.md` for the full rule list.

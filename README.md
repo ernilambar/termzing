@@ -7,25 +7,25 @@ PTY in a small native window rendered by go-gui and go-term — no browser
 engine, no tabs, no panes, and one optional TOML file to change the window,
 font, theme, and terminal.
 
-> **Archived:** termiz is no longer developed. 0.1.4 is the final release.
-
 ## Quick start
 
-Homebrew is the primary install; macOS 15 or later on Apple silicon is
-required.
+macOS 15 or later on Apple silicon is required. Download and install the
+release archive:
 
 ```bash
-brew tap ernilambar/tap
-brew trust ernilambar/tap
-brew install --cask termiz
+unzip Termiz-macos-arm64.zip
+xattr -dr com.apple.quarantine Termiz.app
+mv Termiz.app /Applications/
+open /Applications/Termiz.app
 ```
 
-The cask installs `Termiz.app` and removes the quarantine flag the ad hoc
-signature would otherwise leave on it. Update it with
-`brew upgrade --cask termiz`.
+Get the zip and its `SHA256SUMS` from the
+[latest release](https://github.com/ernilambar/termiz/releases/latest); the app
+is ad hoc signed, so removing the quarantine attribute avoids a Gatekeeper
+detour on first launch.
 
-For the release zip, a source build, the app-bundle scripts, and the `termiz`
-command-line shim, see [Installing](docs/install.md).
+For a source build, the app-bundle scripts, and the `termiz` command-line shim,
+see [Installing](docs/install.md).
 
 ## Usage
 
@@ -66,10 +66,10 @@ The full key reference, defaults, includes, and error behavior are in
 
 ## Documentation
 
-- [Installing](docs/install.md) — Homebrew, releases, source builds, CLI shim.
+- [Installing](docs/install.md) — releases, source builds, CLI shim.
 - [Using termiz](docs/usage.md) — commands, menus, shell, session, log.
 - [Configuration](docs/config.md) — every key, defaults, includes, errors.
-- [Contributing](CONTRIBUTING.md) — historical workflow (the project is archived).
+- [Contributing](CONTRIBUTING.md) — local checks, app bundles, and releases.
 
 ## License
 

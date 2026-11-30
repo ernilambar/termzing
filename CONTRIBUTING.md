@@ -1,10 +1,7 @@
 # Contributing
 
-> **Archived:** termiz is no longer developed; 0.1.4 is the final release.
-> This guide is a historical record; new contributions are not accepted.
-
-Before the archive, bug reports, fixes, documentation, and feature work from
-anyone were welcome. The project was maintained by
+Bug reports, fixes, documentation, and feature work from anyone are welcome.
+The project is maintained by
 [Nilambar Sharma](https://nilambar.net/) ([@ernilambar](https://github.com/ernilambar)).
 
 ## Install

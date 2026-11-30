@@ -12,31 +12,11 @@ Running the bare binary needs Go 1.27.4+ and the Xcode Command Line Tools
 `appinfo.toml`; its `name` is the display name used everywhere below as
 `<Name>`.
 
-## Install with Homebrew
-
-The primary install is the `termiz` cask in
-[ernilambar/tap](https://github.com/ernilambar/homebrew-tap). Homebrew does not
-load a third-party tap until it is trusted, so tap and trust it first:
-
-```bash
-brew tap ernilambar/tap
-brew trust ernilambar/tap
-brew install --cask termiz
-```
-
-The cask requires macOS on arm64 and installs `Termiz.app` into the usual
-`/Applications` location. Its postflight removes the quarantine attribute, so
-the ad hoc-signed bundle launches without a Gatekeeper detour. Updates arrive
-through the tap:
-
-```bash
-brew upgrade --cask termiz
-```
-
-## Install a release manually
+## Install from a release
 
 Pushing a `v*` tag publishes `<Name>-macos-arm64.zip` and `SHA256SUMS` on the
-GitHub release. The bundle is ad hoc signed, so macOS quarantines it and
+[GitHub release](https://github.com/ernilambar/termiz/releases/latest). The
+bundle is ad hoc signed, so macOS quarantines it and
 Finder refuses the first launch until the attribute is removed:
 
 ```bash
@@ -111,14 +91,7 @@ opening a window.
 
 ## Uninstall
 
-When installed with Homebrew:
-
-```bash
-brew uninstall --cask termiz
-brew untap ernilambar/tap   # once no other cask from the tap is installed
-```
-
-A manual install removes the bundle and the CLI shim directly:
+Remove the bundle and the CLI shim directly:
 
 ```bash
 rm -rf "/Applications/<Name>.app"
