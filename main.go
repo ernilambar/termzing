@@ -90,7 +90,13 @@ Flags:
 With no command, termiz opens a native window running the login shell on a PTY.
 `)
 	if path, err := configPath(); err == nil {
-		fmt.Fprintf(w, "\nConfig file: %s\n", path)
+		status := "unknown"
+		if _, err := os.Stat(path); err == nil {
+			status = "exists"
+		} else if os.IsNotExist(err) {
+			status = "not present"
+		}
+		fmt.Fprintf(w, "\nConfig file: %s (%s)\n", path, status)
 	}
 }
 
