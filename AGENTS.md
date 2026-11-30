@@ -108,17 +108,39 @@ gofmt -w .
 
 The version lives only in `const version` in `main.go`.
 
-1. Bump it, run the quality gate, commit `Bump version to X.Y.Z` on `main`.
-2. `git tag -a vX.Y.Z -m "Tagging vX.Y.Z"`, push `main` and the tag.
-   `release.yml` fails if the tag does not match `const version`, and publishes
-   `Termiz-macos-arm64.zip` and `SHA256SUMS`.
+1. Bump it, promote the unreleased changelog block, and validate with
+   `npx @nilambar/flatlog validate X.Y.Z`. Run the quality gate.
+2. `release.yml` fails when the release version does not match `const version`,
+   and publishes `Termiz-macos-arm64.zip` and `SHA256SUMS`.
+
+## Changelog
+
+`CHANGELOG.md` is managed with [flatlog](https://github.com/ernilambar/flatlog)
+via `npx @nilambar/flatlog`; no dependency is added to the repo. Add bullets to
+the top unreleased block as work lands and validate the file:
+
+```bash
+npx @nilambar/flatlog bullet "Added: ..."
+npx @nilambar/flatlog bullet "Changed: ..."
+npx @nilambar/flatlog bullet "Fixed: ..."
+npx @nilambar/flatlog validate
+```
+
+Keep the placeholder header `## X.X.X - YYYY-MM-DD` at the top. Released headers
+are `## X.Y.Z - YYYY-MM-DD`, newest first; bullets stay flat and grouped
+`Added:` → `Changed:` → `Fixed:`. At release time, promote the placeholder with
+`npx @nilambar/flatlog release X.Y.Z`, add the next one with
+`npx @nilambar/flatlog next`, and revalidate. `flatlog validate X.Y.Z` also
+checks that the topmost release matches `const version`; `get-release-notes`
+prints the bullets for a release. See flatlog's `CHANGELOG_GUIDE.md` for the
+full rule list.
 
 ## Quality gate
 
 Each must exit 0 before work is complete; `gofmt -l .` must print nothing:
 
 ```bash
-gofmt -l . && go vet ./... && go test ./... && go build -o termiz .
+gofmt -l . && go vet ./... && go test ./... && go build -o termiz . && npx @nilambar/flatlog validate
 ```
 
 For UI/runtime changes, also run `./termiz` and confirm the window opens and
