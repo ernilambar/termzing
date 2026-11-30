@@ -73,8 +73,8 @@ func main() {
 	launch()
 }
 
-// usage writes the synopsis: no arguments opens the window, and the only
-// other commands are informational.
+// usage writes the synopsis: no arguments opens the window, the only other
+// commands are informational, and the resolved config path says what to edit.
 func usage(w io.Writer) {
 	fmt.Fprint(w, `usage: termiz [command]
 
@@ -89,6 +89,9 @@ Flags:
 
 With no command, termiz opens a native window running the login shell on a PTY.
 `)
+	if path, err := configPath(); err == nil {
+		fmt.Fprintf(w, "\nConfig file: %s\n", path)
+	}
 }
 
 func launch() {
