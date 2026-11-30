@@ -6,7 +6,7 @@ package main
 
 #import <Cocoa/Cocoa.h>
 
-// termizMoveMenuItems moves every item of the top-level menu named title into
+// termzingMoveMenuItems moves every item of the top-level menu named title into
 // the application menu above Quit, adds a separator after them, then removes
 // the emptied top-level menu. go-gui's app menu is built as About, separator,
 // Quit and exposes no way to append an item, so moving an already-built item
@@ -14,7 +14,7 @@ package main
 //
 // Quit is identified as the app menu's last item, the layout go-gui builds;
 // inserting above it keeps Quit last as convention expects.
-static void termizMoveMenuItems(const char *title) {
+static void termzingMoveMenuItems(const char *title) {
 	if (title == NULL) {
 		return;
 	}
@@ -65,5 +65,5 @@ import "unsafe"
 func moveMenuItemsIntoAppMenu(title string) {
 	cTitle := C.CString(title)
 	defer C.free(unsafe.Pointer(cTitle))
-	C.termizMoveMenuItems(cTitle)
+	C.termzingMoveMenuItems(cTitle)
 }

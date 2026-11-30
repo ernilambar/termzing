@@ -19,9 +19,9 @@ import (
 // while state changes as the user works, so mixing the two would either make
 // the config mutable or make a restart rewrite a file the user owns.
 //
-//	# ~/.local/state/termiz/state.toml
+//	# ~/.local/state/termzing/state.toml
 //	[terminal]
-//	dir = "/Users/me/src/termiz"
+//	dir = "/Users/me/src/termzing"
 type state struct {
 	Terminal terminalState `toml:"terminal"`
 }
@@ -32,19 +32,19 @@ type terminalState struct {
 	Dir string `toml:"dir"`
 }
 
-// statePath is $XDG_STATE_HOME/termiz/state.toml, or
-// ~/.local/state/termiz/state.toml when XDG_STATE_HOME is unset. A relative
+// statePath is $XDG_STATE_HOME/termzing/state.toml, or
+// ~/.local/state/termzing/state.toml when XDG_STATE_HOME is unset. A relative
 // XDG root is ignored for the same reason configPath ignores one: it would
 // resolve against the working directory, which for a Finder launch is "/".
 func statePath() (string, error) {
 	if xdg := os.Getenv("XDG_STATE_HOME"); xdg != "" && filepath.IsAbs(xdg) {
-		return filepath.Join(xdg, "termiz", "state.toml"), nil
+		return filepath.Join(xdg, "termzing", "state.toml"), nil
 	}
 	home, err := os.UserHomeDir()
 	if err != nil {
 		return "", err
 	}
-	return filepath.Join(home, ".local", "state", "termiz", "state.toml"), nil
+	return filepath.Join(home, ".local", "state", "termzing", "state.toml"), nil
 }
 
 // loadState returns the saved state, or the zero value when the file is

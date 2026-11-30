@@ -1,4 +1,4 @@
-module github.com/ernilambar/termiz
+module github.com/ernilambar/termzing
 
 go 1.27.4
 

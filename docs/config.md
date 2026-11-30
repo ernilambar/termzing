@@ -1,31 +1,31 @@
 # Configuration
 
-termiz reads one optional top-level TOML file at startup. Every key is
+termzing reads one optional top-level TOML file at startup. Every key is
 optional: a key that is absent keeps its built-in default, so an empty or
 missing file is valid.
 
 ```
-$XDG_CONFIG_HOME/termiz/config.toml
+$XDG_CONFIG_HOME/termzing/config.toml
 ```
 
 When `XDG_CONFIG_HOME` is unset, or is not an absolute path, the file is
-`~/.config/termiz/config.toml`. A relative `XDG_CONFIG_HOME` is ignored on
+`~/.config/termzing/config.toml`. A relative `XDG_CONFIG_HOME` is ignored on
 purpose: a GUI launch resolves it against the working directory, which is `/`
 for a Finder launch.
 
-The file is read before the window opens. `Termiz > Reload Configuration`
+The file is read before the window opens. `Termzing > Reload Configuration`
 (⌘⇧,) re-reads it into the running window: theme, font, scrollback, cursor,
 keybindings, window padding and `confirm_on_quit` apply immediately. Window
 geometry, `terminal.shell`, `terminal.dir`, `allow_osc52` and `download_dir`
 are fixed when the shell starts, so a change to them is logged and applies on
-the next launch. termiz never changes its contents — editing it is the only
+the next launch. termzing never changes its contents — editing it is the only
 way to change settings.
 
 ## Example
 
 ```toml
 # Load another file first; this file's own keys still win.
-config_file = "~/dotfiles/termiz/config.toml"
+config_file = "~/dotfiles/termzing/config.toml"
 
 [window]
 maximize        = true   # macOS: fill the visible screen area on launch
@@ -111,10 +111,10 @@ select the same theme; the corpus spelling is what gets stored internally.
 Empty and `Default` both select go-term's built-in dark theme. The window
 chrome (title bar, focus ring) follows the theme's light or dark character.
 
-`termiz themes` prints every valid name, with `Default` first:
+`termzing themes` prints every valid name, with `Default` first:
 
 ```bash
-termiz themes | grep -i catppuccin
+termzing themes | grep -i catppuccin
 ```
 
 An unknown name is logged and the built-in default is used. There is no
@@ -141,7 +141,7 @@ returns to. They are defaults, not overrides: with `cursor_lock = false` an
 application can still change the shape, as vim does for insert mode. Setting
 `cursor_lock = true` makes the window drop those requests, so the configured
 shape and blink hold for the whole session. Enabling the lock through
-`Termiz > Reload Configuration` also reapplies the configured shape and blink,
+`Termzing > Reload Configuration` also reapplies the configured shape and blink,
 so an application that already changed them stops doing so at once.
 
 `shell` is the program to run. `~` and `$VAR` expand, and a bare name is
@@ -222,7 +222,7 @@ For `shell`:
 3. The OS login shell (`dscl`).
 4. go-term's fallback, only if the OS answer is also empty.
 
-termiz never substitutes `/bin/sh` for an unresolved shell.
+termzing never substitutes `/bin/sh` for an unresolved shell.
 
 For `dir`:
 
@@ -235,11 +235,11 @@ For `dir`:
 
 `config_file` names another file to load as the base for the current one. This
 keeps the real settings in a dotfiles repository while
-`~/.config/termiz/config.toml` stays a one-line pointer:
+`~/.config/termzing/config.toml` stays a one-line pointer:
 
 ```toml
-# ~/.config/termiz/config.toml
-config_file = "~/dotfiles/termiz/config.toml"
+# ~/.config/termzing/config.toml
+config_file = "~/dotfiles/termzing/config.toml"
 ```
 
 Resolution rules:
@@ -259,7 +259,7 @@ Resolution rules:
 ## Error handling
 
 Loading never fails the launch. Problems are written to the log —
-`~/Library/Logs/termiz.log`, which Console.app also shows, and stderr when run
+`~/Library/Logs/termzing.log`, which Console.app also shows, and stderr when run
 from a terminal — and the affected value is replaced by its default:
 
 | Problem | Result |
@@ -277,14 +277,14 @@ single file because they describe the merged result.
 
 The app never modifies a config value. The directory the shell ends in is
 remembered separately, in
-`$XDG_STATE_HOME/termiz/state.toml` (default
-`~/.local/state/termiz/state.toml`), written atomically with mode `0600`.
+`$XDG_STATE_HOME/termzing/state.toml` (default
+`~/.local/state/termzing/state.toml`), written atomically with mode `0600`.
 While the session runs the directory is sampled every 2 seconds and written
 only when it changes; it is written once more at close, so a shell that exits
 on its own still leaves the last directory. Naming `terminal.dir` pins the
 start directory and stops the state write entirely.
 
-`Termiz > Reload Configuration` (⌘⇧,) re-runs the loader and pushes the
+`Termzing > Reload Configuration` (⌘⇧,) re-runs the loader and pushes the
 result into the open window. The config-file chain is followed again, so a
 change to an included file is picked up too. Warnings are written to the log
 under the same `config:` prefix; a changed setting without a live setter is
@@ -292,7 +292,7 @@ named in a `restart to apply` line. A file in the chain that cannot be
 parsed aborts the reload, so the window keeps its current settings until the
 file is fixed.
 
-`Termiz > Settings…` (⌘,) opens the config in `$VISUAL`, then `$EDITOR`, then
+`Termzing > Settings…` (⌘,) opens the config in `$VISUAL`, then `$EDITOR`, then
 the system text editor. The editor command is looked up in the `PATH` the
 terminal's shell builds as an interactive login shell (so `~/.zshrc` counts),
 because a Dock launch's own `PATH` misses Homebrew and editor CLIs. Quoting is
@@ -311,5 +311,5 @@ The loader logs under the `config:` prefix. To check a file without a GUI:
 go test ./... -run Config
 ```
 
-Or launch termiz and read `~/Library/Logs/termiz.log`; every warning names the
+Or launch termzing and read `~/Library/Logs/termzing.log`; every warning names the
 file it came from, except repairs.

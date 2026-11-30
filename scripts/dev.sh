@@ -31,8 +31,8 @@ usage: scripts/dev.sh [--release]
 
   --release  build with the release workflow flags and verify the arm64 arch
 
-Also installs a `termiz` CLI shim in /usr/local/bin when writable, else in
-~/.local/bin. Set TERMIZ_BIN_DIR to choose the directory.
+Also installs a `termzing` CLI shim in /usr/local/bin when writable, else in
+~/.local/bin. Set TERMZING_BIN_DIR to choose the directory.
 EOF
 }
 
@@ -87,14 +87,14 @@ fi
 printf '==> go build (%s)\n' "$profile"
 if $release; then
     CGO_ENABLED=1 GOOS=darwin GOARCH=arm64 \
-        go build -trimpath -ldflags="-s -w" -o dist/termiz .
-    arch="$(lipo -archs dist/termiz)"
+        go build -trimpath -ldflags="-s -w" -o dist/termzing .
+    arch="$(lipo -archs dist/termzing)"
     if [ "$arch" != "arm64" ]; then
         printf 'error: expected arm64 binary, got: %s\n' "$arch" >&2
         exit 1
     fi
 else
-    go build -o dist/termiz .
+    go build -o dist/termzing .
 fi
 
 printf '==> buildapp\n'
@@ -105,7 +105,7 @@ go run github.com/go-gui-org/go-gui/cmd/buildapp \
     -o "$root/dist" \
     -manifest "$root/appinfo.toml" \
     -version "$version" \
-    "$root/dist/termiz"
+    "$root/dist/termzing"
 
 printf '==> macOS 15 minimum\n'
 "$root/scripts/min-macos.sh" "$app"
@@ -123,13 +123,13 @@ ditto "$app" "$dest"
 
 printf 'Installed %s (%s) to %s\n' "$app" "$version" "$dest"
 
-# The CLI is a shim, not a symlink to the app's main binary: a bare `termiz`
+# The CLI is a shim, not a symlink to the app's main binary: a bare `termzing`
 # must go through open(1) so LaunchServices gives the app its Dock icon,
 # activation and single-instance behavior, while informational commands exec
 # the bundle binary directly so their output reaches the terminal. The usual
 # /usr/local/bin is on the default PATH but root-owned on stock macOS, so fall
 # back to a per-user directory rather than requiring sudo.
-bin_dir="${TERMIZ_BIN_DIR:-}"
+bin_dir="${TERMZING_BIN_DIR:-}"
 if [ -z "$bin_dir" ]; then
     if [ -d /usr/local/bin ] && [ -w /usr/local/bin ]; then
         bin_dir=/usr/local/bin
@@ -138,14 +138,14 @@ if [ -z "$bin_dir" ]; then
     fi
 fi
 mkdir -p "$bin_dir"
-cli="$bin_dir/termiz"
+cli="$bin_dir/termzing"
 cat >"$cli" <<EOF
 #!/bin/sh
-# Installed by termiz's scripts/dev.sh.
+# Installed by termzing's scripts/dev.sh.
 app="$dest"
 if [ "\$#" -eq 0 ]; then
     # open(1) launches through LaunchServices, which does not inherit this
-    # shell's environment; forward the editor variables so Termiz >
+    # shell's environment; forward the editor variables so Termzing >
     # Settings… uses the editor this shell would. They only apply to a cold
     # start: an app that is already running is just brought to the front.
     set -- "\$app"
@@ -153,7 +153,7 @@ if [ "\$#" -eq 0 ]; then
     if [ -n "\$EDITOR" ]; then set -- --env "EDITOR=\$EDITOR" "\$@"; fi
     exec open "\$@"
 fi
-exec "\$app/Contents/MacOS/termiz" "\$@"
+exec "\$app/Contents/MacOS/termzing" "\$@"
 EOF
 chmod +x "$cli"
 
@@ -161,7 +161,7 @@ printf 'Installed CLI %s\n' "$cli"
 case ":$PATH:" in
     *":$bin_dir:"*) ;;
     *)
-        printf 'note: %s is not on PATH; add it to run termiz directly:\n' "$bin_dir"
+        printf 'note: %s is not on PATH; add it to run termzing directly:\n' "$bin_dir"
         printf '  export PATH="%s:$PATH"\n' "$bin_dir"
         ;;
 esac

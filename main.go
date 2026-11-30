@@ -1,4 +1,4 @@
-// Command termiz is a terminal emulator: a real shell on a PTY, rendered by
+// Command termzing is a terminal emulator: a real shell on a PTY, rendered by
 // go-gui and go-term in a native GPU-accelerated window.
 package main
 
@@ -44,7 +44,7 @@ var iconPNG []byte
 // version is the app version: the bundle version cmd/buildapp writes, and the
 // version reported to children as TERM_PROGRAM_VERSION. The release tag must
 // match it, so bump this when cutting a release.
-const version = "0.1.4"
+const version = "0.1.0"
 
 // main dispatches the command line. A bundled launch passes no arguments, so
 // anything unrecognized is a user mistake and is reported rather than opening
@@ -56,7 +56,7 @@ func main() {
 			usage(os.Stdout)
 			return
 		case "-V", "--version", "version":
-			fmt.Printf("termiz %s\n", version)
+			fmt.Printf("termzing %s\n", version)
 			return
 		case "themes":
 			for _, name := range themeNames() {
@@ -64,7 +64,7 @@ func main() {
 			}
 			return
 		default:
-			fmt.Fprintf(os.Stderr, "termiz: unknown argument %q\n\n", arg)
+			fmt.Fprintf(os.Stderr, "termzing: unknown argument %q\n\n", arg)
 			usage(os.Stderr)
 			os.Exit(2)
 		}
@@ -76,7 +76,7 @@ func main() {
 // usage writes the synopsis: no arguments opens the window, the only other
 // commands are informational, and the resolved config path says what to edit.
 func usage(w io.Writer) {
-	fmt.Fprint(w, `usage: termiz [command]
+	fmt.Fprint(w, `usage: termzing [command]
 
 Commands:
   help       print this help and exit
@@ -87,7 +87,7 @@ Flags:
   -h, --help     print this help and exit
   -V, --version  print the version and exit
 
-With no command, termiz opens a native window running the login shell on a PTY.
+With no command, termzing opens a native window running the login shell on a PTY.
 `)
 	if path, err := configPath(); err == nil {
 		status := "unknown"

@@ -20,8 +20,8 @@ import (
 // default in defaultConfig, which is the only place those values are written:
 // launch reads the struct, never a literal.
 //
-//	# ~/.config/termiz/config.toml
-//	config_file = "~/dotfiles/termiz/config.toml"  # optional: load this first
+//	# ~/.config/termzing/config.toml
+//	config_file = "~/dotfiles/termzing/config.toml"  # optional: load this first
 //
 //	[window]
 //	maximize        = true   # fill the screen's visible area on launch
@@ -58,13 +58,13 @@ import (
 // whole, while a bad value, a value of the wrong type or an unknown key is
 // logged and only that key falls back to its default, because a typo in a
 // settings file must not keep the window from opening. The file is read at
-// startup and again by Termiz > Reload Configuration (Cmd+Shift+,); a reload
+// startup and again by Termzing > Reload Configuration (Cmd+Shift+,); a reload
 // applies the settings that have live setters and reports the rest as needing
 // a restart.
 type config struct {
 	// ConfigFile names another file to load as the base for this one, so the
 	// real settings can live wherever the user keeps them — a dotfiles
-	// repository, say — while ~/.config/termiz/config.toml stays a one-line
+	// repository, say — while ~/.config/termzing/config.toml stays a one-line
 	// pointer. Relative paths resolve against the directory of the file that
 	// names them, and ~ and $VAR expand. The file carrying this key is decoded
 	// on top of the included one, so it still wins for any value it sets.
@@ -116,7 +116,7 @@ type fontConfig struct {
 type themeConfig struct {
 	// Name selects a go-term bundled color theme, matched case-insensitively.
 	// Empty, or "Default", keeps go-term's built-in theme. The window chrome
-	// follows the theme's light/dark character, and `termiz themes` lists the
+	// follows the theme's light/dark character, and `termzing themes` lists the
 	// valid names.
 	Name string `toml:"name"`
 }
@@ -200,19 +200,19 @@ func defaultConfig() config {
 	}
 }
 
-// configPath is $XDG_CONFIG_HOME/termiz/config.toml, or
-// ~/.config/termiz/config.toml when XDG_CONFIG_HOME is unset. A relative XDG
+// configPath is $XDG_CONFIG_HOME/termzing/config.toml, or
+// ~/.config/termzing/config.toml when XDG_CONFIG_HOME is unset. A relative XDG
 // root is ignored, as the XDG spec requires: it would resolve against the
 // working directory, which for a Finder launch is "/".
 func configPath() (string, error) {
 	if xdg := os.Getenv("XDG_CONFIG_HOME"); xdg != "" && filepath.IsAbs(xdg) {
-		return filepath.Join(xdg, "termiz", "config.toml"), nil
+		return filepath.Join(xdg, "termzing", "config.toml"), nil
 	}
 	home, err := os.UserHomeDir()
 	if err != nil {
 		return "", err
 	}
-	return filepath.Join(home, ".config", "termiz", "config.toml"), nil
+	return filepath.Join(home, ".config", "termzing", "config.toml"), nil
 }
 
 // loadConfig returns the defaults with the user's file decoded over them and
@@ -533,7 +533,7 @@ func normalize(c *config) []string {
 		nt, ok := lookupTheme(c.Theme.Name)
 		switch {
 		case !ok:
-			warn("theme.name %q is not a bundled theme; using %q (see `termiz themes`)", c.Theme.Name, themeNameDefault)
+			warn("theme.name %q is not a bundled theme; using %q (see `termzing themes`)", c.Theme.Name, themeNameDefault)
 			c.Theme.Name = ""
 		case nt.Name == themeNameDefault:
 			c.Theme.Name = ""

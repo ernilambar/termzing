@@ -65,9 +65,9 @@ mkdir -p dist
 # Same flags as the release workflow so this is the artifact a tag publishes,
 # not a debug build.
 CGO_ENABLED=1 GOOS=darwin GOARCH=arm64 \
-    go build -trimpath -ldflags="-s -w" -o dist/termiz .
+    go build -trimpath -ldflags="-s -w" -o dist/termzing .
 
-arch="$(lipo -archs dist/termiz)"
+arch="$(lipo -archs dist/termzing)"
 if [ "$arch" != "arm64" ]; then
     printf 'error: expected arm64 binary, got: %s\n' "$arch" >&2
     exit 1
@@ -81,12 +81,12 @@ go run github.com/go-gui-org/go-gui/cmd/buildapp \
     -o "$root/dist" \
     -manifest "$root/appinfo.toml" \
     -version "$version" \
-    "$root/dist/termiz"
+    "$root/dist/termzing"
 
 printf '==> macOS 15 minimum\n'
 "$root/scripts/min-macos.sh" "dist/$app_name.app"
 
-app_arch="$(lipo -archs "dist/$app_name.app/Contents/MacOS/termiz")"
+app_arch="$(lipo -archs "dist/$app_name.app/Contents/MacOS/termzing")"
 if [ "$app_arch" != "arm64" ]; then
     printf 'error: expected arm64 app binary, got: %s\n' "$app_arch" >&2
     exit 1

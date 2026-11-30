@@ -1,4 +1,4 @@
-# Termiz
+# Termzing
 
 **One window. One shell. Nothing in the way.**
 
@@ -13,38 +13,38 @@ macOS 15 or later on Apple silicon is required. Download and install the
 release archive:
 
 ```bash
-unzip Termiz-macos-arm64.zip
-xattr -dr com.apple.quarantine Termiz.app
-mv Termiz.app /Applications/
-open /Applications/Termiz.app
+unzip Termzing-macos-arm64.zip
+xattr -dr com.apple.quarantine Termzing.app
+mv Termzing.app /Applications/
+open /Applications/Termzing.app
 ```
 
 Get the zip and its `SHA256SUMS` from the
-[latest release](https://github.com/ernilambar/termiz/releases/latest); the app
+[latest release](https://github.com/ernilambar/termzing/releases/latest); the app
 is ad hoc signed, so removing the quarantine attribute avoids a Gatekeeper
 detour on first launch.
 
-For a source build, the app-bundle scripts, and the `termiz` command-line shim,
+For a source build, the app-bundle scripts, and the `termzing` command-line shim,
 see [Installing](docs/install.md).
 
 ## Usage
 
-With no arguments, `termiz` opens the window on your login shell. The remaining
+With no arguments, `termzing` opens the window on your login shell. The remaining
 commands are informational:
 
 ```bash
-termiz --help      # or -h, or `help`
-termiz --version   # or -V, or `version`
-termiz themes      # list the bundled color themes
+termzing --help      # or -h, or `help`
+termzing --version   # or -V, or `version`
+termzing themes      # list the bundled color themes
 ```
 
 The app menu holds `Settings…` (⌘,) and `Reload Configuration` (⌘⇧,). See
-[Using termiz](docs/usage.md) for the window, menus, shell, session, and log.
+[Using termzing](docs/usage.md) for the window, menus, shell, session, and log.
 
 ## Configuration
 
-Settings live in one optional file, `$XDG_CONFIG_HOME/termiz/config.toml`
-(`~/.config/termiz/config.toml` when `XDG_CONFIG_HOME` is unset):
+Settings live in one optional file, `$XDG_CONFIG_HOME/termzing/config.toml`
+(`~/.config/termzing/config.toml` when `XDG_CONFIG_HOME` is unset):
 
 ```toml
 [window]
@@ -60,14 +60,14 @@ name = "Catppuccin Mocha"
 
 Every key is optional; a missing file means the built-in defaults, and a
 malformed value is logged and replaced rather than stopping startup.
-`Termiz > Reload Configuration` re-reads the file without restarting the shell.
+`Termzing > Reload Configuration` re-reads the file without restarting the shell.
 The full key reference, defaults, includes, and error behavior are in
 [Configuration](docs/config.md).
 
 ## Documentation
 
 - [Installing](docs/install.md) — releases, source builds, CLI shim.
-- [Using termiz](docs/usage.md) — commands, menus, shell, session, log.
+- [Using termzing](docs/usage.md) — commands, menus, shell, session, log.
 - [Configuration](docs/config.md) — every key, defaults, includes, errors.
 - [Contributing](CONTRIBUTING.md) — local checks, app bundles, and releases.
 
