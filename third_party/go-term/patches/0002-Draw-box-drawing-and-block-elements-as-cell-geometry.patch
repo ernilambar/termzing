@@ -1,4 +1,4 @@
-From 8e6ff1c874782c2c95c06017bb2a9cf2e77b6052 Mon Sep 17 00:00:00 2001
+From 091dfb64335cc5c56aeb0d4b5ea02e28043cb0f0 Mon Sep 17 00:00:00 2001
 From: Nilambar Sharma <nilambar@outlook.com>
 Date: Fri, 6 Nov 2026 22:12:30 +0545
 Subject: [PATCH 2/4] Draw box-drawing and block elements as cell geometry
@@ -671,41 +671,40 @@ index 0000000..76dd4a2
 +	}
 +}
 diff --git a/term/widget_draw_overlay.go b/term/widget_draw_overlay.go
-index 6a1afab..fa67919 100644
+index 6478881..5db039a 100644
 --- a/term/widget_draw_overlay.go
 +++ b/term/widget_draw_overlay.go
-@@ -555,7 +555,7 @@ func (t *Term) drawCursorShape(dc *gui.DrawContext, col, row int, cell cell,
+@@ -713,7 +713,7 @@ func (t *Term) drawCursorShape(dc *gui.DrawContext, col, row int, cell cell,
  		cs := style
  		cs.Color = t.grid.bgOf(cell)
- 		cs.EmojiBoxWidth = t.spanW(col, col+int(cell.Width))
+ 		cs = t.cellBox(cs, int(cell.Width), t.spanW(col, col+int(cell.Width)))
 -		dc.Text(x, y+t.textDY, t.cellText(cell), cs)
 +		t.drawCellGlyph(dc, x, y, t.spanW(col, col+int(cell.Width)), ch, cell, cs)
  	}
  }
  
-@@ -762,14 +762,14 @@ func (t *Term) drawCopyCursor(ds *drawState) {
- 
- 	// Steady, never blinking: it marks a position the user is aiming with, and
- 	// a blinking target is harder to track than a still one.
--	ds.dc.FilledRect(x, y, t.colX(cc+1)-x, t.rowY(vr+1, ds.renderYOff)-y,
+@@ -925,13 +925,13 @@ func (t *Term) drawCopyCursor(ds *drawState) {
+ 	cell := maskGlyph(g.ViewCellAt(vr, cc), ds.blinkOff)
+ 	// Cover every column of a wide cell, as the text cursor does.
+ 	span := clamp(int(cell.Width), 1, max(ds.cols-cc, 1))
+-	ds.dc.FilledRect(x, y, t.colX(cc+span)-x, t.rowY(vr+1, ds.renderYOff)-y,
 -		g.ov.copyCurFill)
 +	h := t.rowY(vr+1, ds.renderYOff) - y
-+	ds.dc.FilledRect(x, y, t.colX(cc+1)-x, h, g.ov.copyCurFill)
++	ds.dc.FilledRect(x, y, t.colX(cc+span)-x, h, g.ov.copyCurFill)
  
- 	cell := maskGlyph(g.ViewCellAt(vr, cc), ds.blinkOff)
  	cs := ds.style
  	cs.Color = g.Theme.DefaultBG
- 	cs.EmojiBoxWidth = t.spanW(cc, cc+int(cell.Width))
+ 	cs = t.cellBox(cs, int(cell.Width), t.spanW(cc, cc+int(cell.Width)))
 -	ds.dc.Text(x, y+t.textDY, t.cellText(cell), cs)
 +	t.drawCellGlyph(ds.dc, x, y, cs.EmojiBoxWidth, h, cell, cs)
  }
  
  // copyBarHint is the key cheatsheet shown in copy mode's status bar. The flat
 diff --git a/term/widget_draw_test.go b/term/widget_draw_test.go
-index b8c41e5..5ae4663 100644
+index 759a374..b34dcf6 100644
 --- a/term/widget_draw_test.go
 +++ b/term/widget_draw_test.go
-@@ -711,7 +711,7 @@ func TestEmitCell_Plain(t *testing.T) {
+@@ -712,7 +712,7 @@ func TestEmitCell_Plain(t *testing.T) {
  	tm, dc := newDrawTerm(4, 8, 10, 20)
  	cell := cell{Ch: 'Z', Width: 1}
  	k := runKey{color: gui.RGB(255, 255, 255)}
@@ -714,7 +713,7 @@ index b8c41e5..5ae4663 100644
  	texts := dc.Texts()
  	if len(texts) != 1 {
  		t.Fatalf("expected 1 text entry, got %d", len(texts))
-@@ -729,7 +729,7 @@ func TestEmitCell_WithUnderline(t *testing.T) {
+@@ -730,7 +730,7 @@ func TestEmitCell_WithUnderline(t *testing.T) {
  		ulStyle: ulSingle,
  		ulColor: gui.RGB(255, 255, 255),
  	}
@@ -724,10 +723,10 @@ index b8c41e5..5ae4663 100644
  		t.Error("expected 1 text entry for underline cell")
  	}
 diff --git a/term/widget_draw_text.go b/term/widget_draw_text.go
-index 4c103d3..df98f11 100644
+index 6247214..21c0af5 100644
 --- a/term/widget_draw_text.go
 +++ b/term/widget_draw_text.go
-@@ -284,6 +284,7 @@ func (t *Term) drawFgPass(ds *drawState) {
+@@ -290,6 +290,7 @@ func (t *Term) drawFgPass(ds *drawState) {
  	// Partial top row: per-cell emit, no run coalescing.
  	if ds.partialRow != nil {
  		partialY := t.rowY(-1, yOff)
@@ -735,16 +734,16 @@ index 4c103d3..df98f11 100644
  		for c := range cols {
  			cell := ds.partialRow[c]
  			if cell.Width == 0 && cell.Ch == 0 {
-@@ -298,7 +299,7 @@ func (t *Term) drawFgPass(ds *drawState) {
- 			// land there (posToCell clamps to 0..Rows-1), so no URL highlight.
- 			k := cellRunKey(cell, style, g, hR, hC, cmdHeld, false)
+@@ -305,7 +306,7 @@ func (t *Term) drawFgPass(ds *drawState) {
+ 			// so hoverLinkID is 0 here.
+ 			k := cellRunKey(cell, style, g, 0, false)
  			t.emitCell(dc, t.colX(c), partialY,
 -				t.spanW(c, c+int(cell.Width)), cell, k, style)
 +				t.spanW(c, c+int(cell.Width)), partialH, cell, k, style)
  		}
  	}
  
-@@ -310,6 +311,7 @@ func (t *Term) drawFgPass(ds *drawState) {
+@@ -317,6 +318,7 @@ func (t *Term) drawFgPass(ds *drawState) {
  		// rowY is constant across the row: hoist it out of the per-cell
  		// emit path (each call pays a float64 Round plus a snap).
  		rowY := t.rowY(r, yOff)
@@ -752,7 +751,7 @@ index 4c103d3..df98f11 100644
  		for c := range cols {
  			cell := ds.resolveVisual(r, c)
  			if cell.Width == 0 && cell.Ch == 0 {
-@@ -336,7 +338,7 @@ func (t *Term) drawFgPass(ds *drawState) {
+@@ -343,7 +345,7 @@ func (t *Term) drawFgPass(ds *drawState) {
  				t.flushRun(dc, r, style, yOff, &fr)
  				x := t.colX(c)
  				t.emitCell(dc, x, rowY,
@@ -761,7 +760,7 @@ index 4c103d3..df98f11 100644
  				continue
  			}
  			// Non-ASCII glyphs may trigger font fallback with metrics
-@@ -350,7 +352,7 @@ func (t *Term) drawFgPass(ds *drawState) {
+@@ -357,7 +359,7 @@ func (t *Term) drawFgPass(ds *drawState) {
  				t.flushRun(dc, r, style, yOff, &fr)
  				x := t.colX(c)
  				t.emitCell(dc, x, rowY,
@@ -770,7 +769,7 @@ index 4c103d3..df98f11 100644
  				continue
  			}
  			if isPlainSpace {
-@@ -427,11 +429,11 @@ func (t *Term) flushRun(dc *gui.DrawContext, r int, style gui.TextStyle, yOff fl
+@@ -434,11 +436,11 @@ func (t *Term) flushRun(dc *gui.DrawContext, r int, style gui.TextStyle, yOff fl
  	fr.cols = 0
  }
  
@@ -787,16 +786,16 @@ index 4c103d3..df98f11 100644
  	cs := base
  	cs.Color = k.color
  	cs.Typeface = k.typeface
-@@ -441,7 +443,7 @@ func (t *Term) emitCell(dc *gui.DrawContext, x, y, w float32, cell cell, k runKe
- 	// full reserved width (e.g. a width-2 emoji fills 2 cells) instead of the
- 	// font's narrower natural emoji advance. Ignored for non-color glyphs.
- 	cs.EmojiBoxWidth = w
+@@ -448,7 +450,7 @@ func (t *Term) emitCell(dc *gui.DrawContext, x, y, w float32, cell cell, k runKe
+ 	// cells instead of the font's narrower natural advance, and a CJK
+ 	// ideograph fills 2 cells instead of leaving a gap (see cellBox).
+ 	cs = t.cellBox(cs, int(cell.Width), w)
 -	dc.Text(x, y+t.textDY, t.cellText(cell), cs)
 +	t.drawCellGlyph(dc, x, y, w, h, cell, cs)
  	if k.ulStyle != ulNone {
  		t.drawUnderlineDecor(dc, x, y, w, k.ulStyle, k.ulColor)
  	}
-@@ -450,6 +452,16 @@ func (t *Term) emitCell(dc *gui.DrawContext, x, y, w float32, cell cell, k runKe
+@@ -457,6 +459,16 @@ func (t *Term) emitCell(dc *gui.DrawContext, x, y, w float32, cell cell, k runKe
  	}
  }
  

@@ -73,6 +73,26 @@ func (t *Term) rowY(r int, yOff float32) float32 {
 // row's own snapped origin in hand already and subtracts from rowY(r+1).
 func (t *Term) spanW(c0, c1 int) float32 { return t.colX(c1) - t.colX(c0) }
 
+// cellBox sets the box fields go-glyph needs to draw one cell's glyph that is
+// width columns wide and boxW pixels wide (boxW comes from spanW, so it tiles
+// with its neighbours).
+//
+// EmojiBoxWidth scales a color glyph to fill the box. CellWidth is set only for
+// a wide cell: go-glyph then sizes a CJK fallback face so one ideograph is two
+// cells wide, instead of matching the primary font's cap height, which leaves
+// a gap after every ideograph (#312, go-glyph#207). A narrow cell must not
+// carry it: CellWidth also switches on go-glyph's box-drawing snap, which
+// rounds the cell to a whole pixel, while the snapped cells here alternate
+// (8, 9, 8 px for an 8.4 px cell) and the rounded glyph would leave 1 px gaps
+// in lines. Box-drawing glyphs are never wide, so the two never meet.
+func (t *Term) cellBox(cs gui.TextStyle, width int, boxW float32) gui.TextStyle {
+	cs.EmojiBoxWidth = boxW
+	if width >= 2 {
+		cs.CellWidth = t.cellW
+	}
+	return cs
+}
+
 // searchOverlap returns the number of grid rows whose text footprint
 // overlaps the search bar's pixel region. Row r's text footprint spans
 // [r*cellH+renderYOff, (r+1)*cellH+renderYOff). The search bar occupies
@@ -112,11 +132,16 @@ type drawState struct {
 	bidiVisRows   [][]cell
 	bidiV2LRows   [][]int
 	partialRow    []cell
-	imeRunes      []rune
-	imeWidths     []int
-	style         gui.TextStyle
-	rows, cols    int
-	renderRows    int
+	// resolvedRows caches one resolveCell(r, c) per viewport cell for the
+	// current frame. Non-nil only when !live: every non-live row is
+	// resolved once in prepareResolved and shared by the BiDi scan, the
+	// bg pass and the fg pass instead of re-calling ViewCellAt per cell.
+	resolvedRows [][]cell
+	imeRunes     []rune
+	imeWidths    []int
+	style        gui.TextStyle
+	rows, cols   int
+	renderRows   int
 	// renderTop is the first viewport row the text passes paint, reserving the
 	// rows above it for an overlay bar. Copy mode sets it to 1: its status bar
 	// sits at the top, so the row it covers must not be painted under it.
@@ -132,6 +157,9 @@ type drawState struct {
 	blinkOff bool
 	// IME composition state, populated by drawIME and consumed by drawCursor.
 	imeComposing bool
+	// imeClauseSel is true while the IME has a clause selected for conversion.
+	// drawCursor hides the caret then, so it does not cover the clause rule.
+	imeClauseSel bool
 	// scrollInset is the window-edge gap for the scrollbar thumb, snapshotted
 	// from the window before grid.Mu is taken (see onDraw). A window call
 	// under the grid lock risks deadlock against the reader goroutine.
@@ -203,10 +231,15 @@ func (ds *drawState) rawCell(r, c int) cell {
 }
 
 // resolveVisual returns the cell at viewport (r, c), routing through the
-// BiDi visual-reorder map when row r contains RTL content.
+// BiDi visual-reorder map when row r contains RTL content. On non-live
+// frames prepareResolved has already cached resolveCell for every row, so
+// plain rows read the cache instead of re-calling ViewCellAt per cell.
 func (ds *drawState) resolveVisual(r, c int) cell {
 	if ds.bidiVisRows[r] != nil {
 		return ds.bidiVisRows[r][c]
+	}
+	if ds.resolvedRows != nil {
+		return ds.resolvedRows[r][c]
 	}
 	return ds.resolveCell(r, c)
 }
@@ -316,7 +349,9 @@ func (t *Term) onDraw(dc *gui.DrawContext) {
 	t.prepareFastPath(&ds)
 	t.prepareSearch(&ds)
 	t.prepareSelection(&ds)
+	t.prepareResolved(&ds)
 	t.prepareBiDi(&ds)
+	t.prepareIMEShift(&ds)
 	t.prepareHoverURL(&ds)
 	t.preparePartialRow(&ds)
 	t.drawBgPass(&ds)
@@ -468,7 +503,7 @@ func (t *Term) prepareResize(ds *drawState) {
 func (t *Term) prepareFastPath(ds *drawState) {
 	g := ds.g
 	ds.renderYOff = g.ViewSubPx
-	ds.live = g.ViewOffset == 0 && ds.renderYOff == 0 && !g.SelActive &&
+	ds.live = g.viewLive() && !g.SelActive &&
 		!t.search.active && !t.copy.active
 	ds.slots, ds.rowMap = g.slots, g.rowMap
 	ds.renderRows = ds.rows
@@ -609,6 +644,39 @@ func (t *Term) prepareHoverURL(ds *drawState) {
 	}
 }
 
+// prepareResolved resolves every viewport row once per non-live frame into
+// reusable buffers, so the BiDi scan, the bg pass and the fg pass share one
+// resolveCell per cell instead of each re-calling ViewCellAt. Runs after
+// prepareSearch/prepareSelection (resolveCell applies their spans) and
+// before prepareBiDi (whose scan reads the cache). Live frames keep the
+// direct slots indexing and leave the cache nil. resolveCell stays the
+// single definition of what a cell resolves to — the cache holds exactly
+// what resolveCell(r, c) returns, in the same order. No semantic change.
+func (t *Term) prepareResolved(ds *drawState) {
+	if ds.live {
+		ds.resolvedRows = nil
+		return
+	}
+	rows, cols := ds.renderRows, ds.cols
+	if cap(t.draw.resolvedRows) < rows {
+		t.draw.resolvedRows = make([][]cell, rows)
+	}
+	t.draw.resolvedRows = t.draw.resolvedRows[:rows]
+	if need := rows * cols; cap(t.draw.resolvedFlat) < need {
+		t.draw.resolvedFlat = make([]cell, need)
+	} else {
+		t.draw.resolvedFlat = t.draw.resolvedFlat[:need]
+	}
+	for r := 0; r < rows; r++ {
+		row := t.draw.resolvedFlat[r*cols : (r+1)*cols : (r+1)*cols]
+		for c := range cols {
+			row[c] = ds.resolveCell(r, c)
+		}
+		t.draw.resolvedRows[r] = row
+	}
+	ds.resolvedRows = t.draw.resolvedRows
+}
+
 // prepareBiDi detects viewport rows containing reorder triggers and computes
 // their visual-reordered cell slices + visual→logical column maps. For live
 // LTR-only terminals rowNeedsBidi returns false immediately — zero allocations.
@@ -635,8 +703,11 @@ func (t *Term) prepareBiDi(ds *drawState) {
 		if ds.live {
 			needBidi = rowNeedsBidi(ds.slots[ds.rowMap[r]], cols)
 		} else {
+			// Scan the prepareResolved cache: resolveCell's selection
+			// tint and search inversion never touch Ch, so the predicate
+			// matches the old per-cell ViewCellAt scan exactly.
 			for c := range cols {
-				if ch := ds.g.ViewCellAt(r, c).Ch; ch != 0 && needsReorder(ch) {
+				if ch := ds.resolvedRows[r][c].Ch; ch != 0 && needsReorder(ch) {
 					needBidi = true
 					break
 				}
@@ -650,11 +721,86 @@ func (t *Term) prepareBiDi(ds *drawState) {
 		} else {
 			t.draw.bidiScratch = t.draw.bidiScratch[:cols]
 		}
-		for c := range cols {
-			t.draw.bidiScratch[c] = ds.resolveCell(r, c)
+		if ds.live {
+			for c := range cols {
+				t.draw.bidiScratch[c] = ds.resolveCell(r, c)
+			}
+		} else {
+			copy(t.draw.bidiScratch, ds.resolvedRows[r])
 		}
 		ds.bidiVisRows[r], ds.bidiV2LRows[r] = visualReorder(t.draw.bidiScratch, cols)
 	}
+}
+
+// prepareIMEShift makes room for the IME preedit on the cursor row. The preedit
+// is text the user is inserting at the cursor, and on commit the shell inserts
+// it there and moves the rest of the line right. drawIME paints the strip over
+// the cells at the cursor, so without this the text it covers disappears while
+// the user composes, which looks like the IME types over it.
+//
+// The row is rebuilt with the cells from the cursor on moved right by the
+// preedit width, and set as the row's visual override, which the bg and fg
+// passes read through resolveVisual. The gap under the strip is blank. Cells
+// moved past the right edge are dropped, and a wide cell that no longer fits
+// whole is dropped too, not drawn cut in half. The grid is not touched: the
+// shift is display-only, and the real insert is the child's when it gets the
+// committed text.
+//
+// A BiDi row is shifted in visual order from the cursor's logical column. That
+// matches drawIME, which also draws the strip at the logical column.
+func (t *Term) prepareIMEShift(ds *drawState) {
+	if !t.ime.composing || !ds.g.viewLive() {
+		return
+	}
+	r, c0, cols := ds.g.CursorR, ds.g.CursorC, ds.cols
+	if r < ds.renderTop || r >= ds.renderRows || r >= len(ds.bidiVisRows) || c0 >= cols {
+		return
+	}
+	n := imeStripCols(t.ime.compText)
+	if n == 0 {
+		return
+	}
+	if cap(t.draw.imeShiftRow) < cols {
+		t.draw.imeShiftRow = make([]cell, cols)
+	}
+	row := t.draw.imeShiftRow[:cols]
+	// Read the source cells before the override is set: resolveVisual must
+	// still return the unshifted row here.
+	for c := range c0 {
+		row[c] = ds.resolveVisual(r, c)
+	}
+	for c := c0; c < min(c0+n, cols); c++ {
+		row[c] = defaultCell()
+	}
+	// row is a separate buffer, so reading the source left to right is safe.
+	for c := c0 + n; c < cols; c++ {
+		row[c] = ds.resolveVisual(r, c-n)
+	}
+	// The cursor can sit on a wide cell's continuation (CUP can put it there).
+	// The head then stays left of the strip and the continuation moves right
+	// alone. Blank it, or it would leave a column with no glyph.
+	if c := c0 + n; c < cols && row[c].Width == 0 && row[c].Ch == 0 {
+		row[c] = defaultCell()
+	}
+	// A wide head in the last column lost its continuation past the edge.
+	if last := cols - 1; last >= c0+n && row[last].Width == 2 {
+		row[last] = defaultCell()
+	}
+	ds.bidiVisRows[r] = row
+}
+
+// imeStripCols returns how many columns drawIME's preedit strip spans for s,
+// using drawIME's own per-rune width and rune cap so the two always agree.
+func imeStripCols(s string) int {
+	n, runes := 0, 0
+	for _, r := range s {
+		if runes == imeCompRuneLimit {
+			break
+		}
+		n += max(runeWidth(r), 1)
+		runes++
+	}
+	return n
 }
 
 // preparePartialRow resolves the partial top row (visible when sub-pixel

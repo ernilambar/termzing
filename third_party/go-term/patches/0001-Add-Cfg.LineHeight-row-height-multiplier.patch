@@ -1,4 +1,4 @@
-From 875677d0f693b4aaa7e5bd72c408337ff2b854c9 Mon Sep 17 00:00:00 2001
+From 3a1b3f11fb09f3d6677dcda6b32c1a576b177e42 Mon Sep 17 00:00:00 2001
 From: Nilambar Sharma <nilambar@outlook.com>
 Date: Fri, 6 Nov 2026 21:54:26 +0545
 Subject: [PATCH 1/4] Add Cfg.LineHeight row-height multiplier
@@ -7,11 +7,11 @@ Subject: [PATCH 1/4] Add Cfg.LineHeight row-height multiplier
  term/settings.go               | 32 ++++++++++++++++++
  term/widget_cfg.go             |  7 ++++
  term/widget_draw.go            |  4 ++-
- term/widget_draw_overlay.go    | 22 ++++++-------
+ term/widget_draw_overlay.go    | 28 ++++++++--------
  term/widget_draw_text.go       |  4 +--
  term/widget_lineheight_test.go | 59 ++++++++++++++++++++++++++++++++++
  term/widget_state.go           |  5 +++
- 7 files changed, 119 insertions(+), 14 deletions(-)
+ 7 files changed, 123 insertions(+), 16 deletions(-)
  create mode 100644 term/widget_lineheight_test.go
 
 diff --git a/term/settings.go b/term/settings.go
@@ -76,10 +76,10 @@ index afc2140..1436aea 100644
  	// least this long finishes while the user is looking elsewhere — the
  	// window is in the background, or (under a pane manager) this pane is not
 diff --git a/term/widget_draw.go b/term/widget_draw.go
-index e1faca1..99d204f 100644
+index da1cbdb..8ae47b0 100644
 --- a/term/widget_draw.go
 +++ b/term/widget_draw.go
-@@ -233,7 +233,8 @@ func (t *Term) onDraw(dc *gui.DrawContext) {
+@@ -266,7 +266,8 @@ func (t *Term) onDraw(dc *gui.DrawContext) {
  	style := t.style()
  	if t.cellW == 0 {
  		t.cellW = dc.TextWidth("M", style)
@@ -89,7 +89,7 @@ index e1faca1..99d204f 100644
  	}
  	if !finite(t.cellW) || !finite(t.cellH) {
  		return
-@@ -246,6 +247,7 @@ func (t *Term) onDraw(dc *gui.DrawContext) {
+@@ -279,6 +280,7 @@ func (t *Term) onDraw(dc *gui.DrawContext) {
  	if s := dc.Scale; s > 0 && realNumber(s) {
  		t.draw.pxScale = s
  	}
@@ -98,28 +98,28 @@ index e1faca1..99d204f 100644
  	rows := clampDim(int(dc.Height / t.cellH))
  	// One row of text, worst-case UTF-8; no-op when cap sufficient.
 diff --git a/term/widget_draw_overlay.go b/term/widget_draw_overlay.go
-index d33f0d4..6a1afab 100644
+index 931cad4..6478881 100644
 --- a/term/widget_draw_overlay.go
 +++ b/term/widget_draw_overlay.go
-@@ -230,7 +230,7 @@ func (t *Term) drawIME(ds *drawState) {
- 	// composition glyph starts on a snapped cell origin, like the text pass.
- 	col := g.CursorC
- 	for i, r := range ds.imeRunes {
--		ds.dc.Text(t.colX(col), rowY, t.termRuneStr(r), cs)
-+		ds.dc.Text(t.colX(col), rowY+t.textDY, t.termRuneStr(r), cs)
- 		col += ds.imeWidths[i]
+@@ -266,7 +266,7 @@ func (t *Term) drawIME(ds *drawState) {
+ 			selC1 = col
+ 		}
+ 		w := widths[i]
+-		ds.dc.Text(t.colX(col), rowY, t.termRuneStr(r),
++		ds.dc.Text(t.colX(col), rowY+t.textDY, t.termRuneStr(r),
+ 			t.cellBox(cs, w, t.spanW(col, col+w)))
+ 		col += w
  	}
- 	t.drawUnderlineDecor(ds.dc, startX, rowY, stripW, ulSingle, cs.Color)
-@@ -555,7 +555,7 @@ func (t *Term) drawCursorShape(dc *gui.DrawContext, col, row int, cell cell,
+@@ -713,7 +713,7 @@ func (t *Term) drawCursorShape(dc *gui.DrawContext, col, row int, cell cell,
  		cs := style
  		cs.Color = t.grid.bgOf(cell)
- 		cs.EmojiBoxWidth = t.spanW(col, col+int(cell.Width))
+ 		cs = t.cellBox(cs, int(cell.Width), t.spanW(col, col+int(cell.Width)))
 -		dc.Text(x, y, t.cellText(cell), cs)
 +		dc.Text(x, y+t.textDY, t.cellText(cell), cs)
  	}
  }
  
-@@ -565,22 +565,22 @@ func (t *Term) drawCursorShape(dc *gui.DrawContext, col, row int, cell cell,
+@@ -723,22 +723,22 @@ func (t *Term) drawCursorShape(dc *gui.DrawContext, col, row int, cell cell,
  // both, and the rule sits flush with the cell top — one thickness down, so
  // it stays inside the row rather than bleeding into the row above.
  func (t *Term) drawOverlineDecor(dc *gui.DrawContext, x, y, w float32, color gui.Color) {
@@ -146,16 +146,36 @@ index d33f0d4..6a1afab 100644
  	switch ulStyle {
  	case ulSingle:
  		dc.FilledRect(x, baseY, w, thick, ulColor)
-@@ -769,7 +769,7 @@ func (t *Term) drawCopyCursor(ds *drawState) {
+@@ -833,7 +833,9 @@ func (t *Term) drawRecordIndicator(ds *drawState) {
+ 	// Semi-transparent so it dims rather than hides the cells underneath —
+ 	// the terminal content matters more than the badge.
+ 	ds.dc.FilledRoundedRect(x, y, w, h, h/2, ds.g.ov.recordFill)
+-	ds.dc.Text(x+recordIndicatorPad, y+recordIndicatorPad/2, label, cs)
++	// The pill grows with cellH while the label stays glyph height, so the
++	// same textDY that centres text in a row centres it in the pill.
++	ds.dc.Text(x+recordIndicatorPad, y+t.textDY+recordIndicatorPad/2, label, cs)
+ }
+ 
+ // sizeBadgeDuration is how long the size readout lingers after the last
+@@ -887,7 +889,7 @@ func (t *Term) drawSizeBadge(ds *drawState) {
+ 	// beats seeing the cells behind it. Dark plate with light text on a dark
+ 	// theme, the reverse on a light one.
+ 	ds.dc.FilledRoundedRect(x, y, w, h, h/4, ds.g.ov.badgeFill)
+-	ds.dc.Text(x+sizeBadgePad, y+sizeBadgePad, label, cs)
++	ds.dc.Text(x+sizeBadgePad, y+t.textDY+sizeBadgePad, label, cs)
+ }
+ 
+ // drawCopyCursor paints the copy-mode cursor at its viewport position.
+@@ -929,7 +931,7 @@ func (t *Term) drawCopyCursor(ds *drawState) {
  	cs := ds.style
  	cs.Color = g.Theme.DefaultBG
- 	cs.EmojiBoxWidth = t.spanW(cc, cc+int(cell.Width))
+ 	cs = t.cellBox(cs, int(cell.Width), t.spanW(cc, cc+int(cell.Width)))
 -	ds.dc.Text(x, y, t.cellText(cell), cs)
 +	ds.dc.Text(x, y+t.textDY, t.cellText(cell), cs)
  }
  
  // copyBarHint is the key cheatsheet shown in copy mode's status bar. The flat
-@@ -807,7 +807,7 @@ func (t *Term) drawCopyBar(ds *drawState) {
+@@ -967,7 +969,7 @@ func (t *Term) drawCopyBar(ds *drawState) {
  	cs := ds.style
  	cs.Color = ds.g.ov.copyBarText
  	cs.Typeface = glyph.TypefaceRegular
@@ -164,7 +184,7 @@ index d33f0d4..6a1afab 100644
  }
  
  // drawSearchBar paints a status bar over the bottom cellH pixels of the
-@@ -834,7 +834,7 @@ func (t *Term) drawSearchBar(dc *gui.DrawContext, style gui.TextStyle) {
+@@ -994,7 +996,7 @@ func (t *Term) drawSearchBar(dc *gui.DrawContext, style gui.TextStyle) {
  	cs := style
  	cs.Color = t.grid.ov.searchText
  	cs.Typeface = glyph.TypefaceRegular
@@ -173,7 +193,7 @@ index d33f0d4..6a1afab 100644
  }
  
  // drawHints paints one label pill per hint target, anchored at the first
-@@ -923,10 +923,10 @@ func (t *Term) drawHints(ds *drawState) {
+@@ -1083,10 +1085,10 @@ func (t *Term) drawHints(ds *drawState) {
  		n := len(typed)
  		if n > 0 {
  			cs.Color = ds.g.ov.hintTypedText
@@ -187,10 +207,10 @@ index d33f0d4..6a1afab 100644
  }
  
 diff --git a/term/widget_draw_text.go b/term/widget_draw_text.go
-index 5945dd9..4c103d3 100644
+index bc264d6..6247214 100644
 --- a/term/widget_draw_text.go
 +++ b/term/widget_draw_text.go
-@@ -410,7 +410,7 @@ func (t *Term) flushRun(dc *gui.DrawContext, r int, style gui.TextStyle, yOff fl
+@@ -417,7 +417,7 @@ func (t *Term) flushRun(dc *gui.DrawContext, r int, style gui.TextStyle, yOff fl
  	cs.Strikethrough = fr.key.strikethrough
  	rowY := t.rowY(r, yOff)
  	runX := t.colX(fr.start)
@@ -199,10 +219,10 @@ index 5945dd9..4c103d3 100644
  	// Run width is only needed by the decorations, which most runs don't have.
  	if fr.key.ulStyle != ulNone || fr.key.overline {
  		runW := t.colX(fr.start+fr.cols) - runX
-@@ -441,7 +441,7 @@ func (t *Term) emitCell(dc *gui.DrawContext, x, y, w float32, cell cell, k runKe
- 	// full reserved width (e.g. a width-2 emoji fills 2 cells) instead of the
- 	// font's narrower natural emoji advance. Ignored for non-color glyphs.
- 	cs.EmojiBoxWidth = w
+@@ -448,7 +448,7 @@ func (t *Term) emitCell(dc *gui.DrawContext, x, y, w float32, cell cell, k runKe
+ 	// cells instead of the font's narrower natural advance, and a CJK
+ 	// ideograph fills 2 cells instead of leaving a gap (see cellBox).
+ 	cs = t.cellBox(cs, int(cell.Width), w)
 -	dc.Text(x, y, t.cellText(cell), cs)
 +	dc.Text(x, y+t.textDY, t.cellText(cell), cs)
  	if k.ulStyle != ulNone {
@@ -274,10 +294,10 @@ index 0000000..dc25992
 +	}
 +}
 diff --git a/term/widget_state.go b/term/widget_state.go
-index 6da2132..7ecc112 100644
+index 9d89e7c..aa955a3 100644
 --- a/term/widget_state.go
 +++ b/term/widget_state.go
-@@ -457,6 +457,11 @@ type Term struct {
+@@ -497,6 +497,11 @@ type Term struct {
  	// zero until the first OnDraw.
  	cellW, cellH float32
  

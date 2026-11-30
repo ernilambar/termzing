@@ -148,9 +148,14 @@ func openCapture(seq uint64) *recfmt.Recorder {
 		return nil
 	}
 	path := prefix + "-" + strconv.FormatUint(seq, 10) + ".bin"
-	f, err := os.Create(path)
+	f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0o600)
 	if err != nil {
 		log.Printf("term: GOTERM_CAPTURE: %v", err)
+		return nil
+	}
+	if err := f.Chmod(0o600); err != nil {
+		log.Printf("term: GOTERM_CAPTURE: %v", err)
+		_ = f.Close()
 		return nil
 	}
 	log.Printf("term: capturing pty output to %s", path)
@@ -164,7 +169,7 @@ func openCapture(seq uint64) *recfmt.Recorder {
 // background window costs no wakeups at all. Caller holds grid.Mu: the blink
 // flag is grid state, which is also what keeps blinkLoop race-free.
 func (t *Term) cursorBlinkActive() bool {
-	return t.grid.CursorBlink && t.focused.Load() && t.winFocused.Load()
+	return t.grid.CursorBlink && t.ownsKeys() && t.winFocused.Load()
 }
 
 // cancelSelectDrag clears a selection drag stranded by a lost mouse-up:
@@ -418,12 +423,36 @@ func (t *Term) SetFocused(v bool) {
 	if t.focused.Swap(v) == v {
 		return // no change
 	}
+	// An explicit focus change from the embedder (a tab switch, a split) starts
+	// the hold/yield cycle over, so it always wins over a yield the user made
+	// earlier by clicking another widget. See syncFocus. focusHeld is reset in
+	// the queued command below, because it is main-goroutine state.
+	t.focusYielded.Store(false)
 	if v && t.cmd != nil {
 		t.queueCommand(func(w *gui.Window) {
-			w.SetFocus(t.focusID)
+			// SetFocus takes the effective ID. The bare leaf misses whenever the
+			// pane sits under an ID-bearing container, such as a TabControl
+			// (go-gui#1284). Before the first layout there is no effective ID
+			// yet; the leaf is then the best guess, and the next generation
+			// reasserts with the resolved one anyway.
+			id := t.effFocusID
+			if id == "" {
+				id = t.focusID
+			}
+			t.focusHeld = false
+			w.SetFocus(id)
 		})
 	}
 	t.bumpVersion()
+}
+
+// ownsKeys reports whether this pane has the keyboard: the embedder marked it
+// focused (SetFocused) and the user has not since moved focus to another widget
+// in the window (see syncFocus). Use it, not t.focused, wherever the question is
+// "is the user typing here?" — cursor dimming, blink, IME preedit, and the
+// command-done notification. Safe from any goroutine.
+func (t *Term) ownsKeys() bool {
+	return t.focused.Load() && !t.focusYielded.Load()
 }
 
 // FocusID returns the go-gui focus ID for this terminal.
@@ -470,108 +499,6 @@ func (t *Term) onAmendLayout(ctx gui.EventCtx) {
 // mouse coordinates, so the grid shrinks and hit tests stay correct with no
 // other change. Mouse events in the padding band do not reach the canvas.
 const gridPadding float32 = 4
-
-// View returns the go-gui view tree for this terminal. Usable as a
-// gui.Window SetView generator: w.SetView(t.View).
-func (t *Term) View(w *gui.Window) gui.View {
-	// Detect IME composition state changes and bump version to redraw.
-	// Composition state is window-global, but only the focused pane may
-	// render it — otherwise every Term in a split paints the same preedit
-	// strip at its own cursor. An unfocused pane must also *clear* state it
-	// cached before losing focus (focus can change mid-composition), so read
-	// zero values rather than returning early: the change detection below
-	// then clears the cache and repaints exactly once.
-	var (
-		composing  bool
-		compText   string
-		compCursor int
-	)
-	if t.focused.Load() && w != nil {
-		composing = w.IMEComposing()
-		compText = w.IMECompText()
-		compCursor = w.IMECompCursor()
-	}
-	if composing != t.ime.composing || compText != t.ime.compText || compCursor != t.ime.compCursor {
-		t.ime.composing = composing
-		t.ime.compText = compText
-		t.ime.compCursor = compCursor
-		t.bumpVersion()
-	}
-
-	// Snapshot theme default-bg under the lock so a concurrent SetTheme
-	// does not race with this read. The rest of View() is lock-free.
-	// defaultBG (not Theme.DefaultBG) so DECSCNM flips the canvas fill too —
-	// fillRun skips runs matching it, so the two must agree.
-	t.grid.Mu.Lock()
-	bgColor := t.grid.defaultBG()
-	t.grid.Mu.Unlock()
-	canvas := gui.DrawCanvas(gui.DrawCanvasCfg{
-		ID:      t.canvasID,
-		Version: t.drawVersion.Load(),
-		// VersionFn lets a render-only frame repaint the canvas. Version is
-		// stamped here at view time, which such a frame skips, so only the
-		// live load reaches the cache; blinkTick depends on it. Safe because
-		// OnDraw reads the same live Term state rather than values this view
-		// captured, and an atomic load is cheap enough for the window lock.
-		VersionFn: t.drawVersion.Load,
-		Sizing:    gui.FillFill,
-		// Clip is mandatory, not cosmetic. Smooth scrolling draws the
-		// partial top row at y = -cellH + ViewSubPx — i.e. *above* the
-		// canvas — and shifts the bottom row past dc.Height by ViewSubPx.
-		// go-gui only scissors a DrawCanvas when Clip is set, so without
-		// this those rows paint over whatever is adjacent: the workspace
-		// tab bar above, or the neighboring pane in a split.
-		Clip:          true,
-		OnDraw:        t.onDraw,
-		OnMouseScroll: t.onMouseScroll,
-		OnClick:       t.onClick,
-		OnMouseMove:   t.onMouseMove,
-		OnMouseUp:     t.onMouseUp,
-	})
-	colCfg := gui.ContainerCfg{
-		Padding:     gui.PadAll(gridPadding),
-		Spacing:     gui.NoSpacing,
-		Color:       bgColor,
-		OnChar:      t.onChar,
-		OnKeyDown:   t.onKeyDown,
-		OnKeyUp:     t.onKeyUp,
-		AmendLayout: t.onAmendLayout,
-		Content:     []gui.View{canvas},
-	}
-	if t.focused.Load() {
-		colCfg.ID = t.focusID
-		colCfg.Focusable = true
-		// The pane draws on a DrawCanvas, so go-gui sees no TextChunk and would
-		// not start the platform input method for it. This flag opts in
-		// (go-gui#999): CJK composition then works, preedit reaches drawIME
-		// through Window.IMECompText, and the commit arrives in onChar.
-		colCfg.AcceptsTextInput = true
-		// SetView → clearViewStateLocked clears the window's
-		// focus ID. Reassert after every full layout rebuild so
-		// keystrokes reach onChar/onKeyDown without requiring a
-		// prior click. Skip while a modal dialog is up: go-gui routes
-		// keys to the dialog layer, and re-asserting here would steal
-		// focus back to the terminal, breaking Tab/Esc/Enter in the
-		// dialog. DialogDismiss restores focus to this pane on close.
-		//
-		// Only assert when the ID is not already ours: SetFocus takes the
-		// window lock and re-activates the platform input context, and View()
-		// runs on every layout rebuild — i.e. every keystroke. Re-asserting
-		// unconditionally is what surfaced go-gui#157, where SetFocus was not
-		// idempotent and cleared the IME preedit mid-composition.
-		if !w.DialogIsVisible() && w.FocusID() != t.focusID {
-			w.SetFocus(t.focusID)
-		}
-	}
-	// FillFill without explicit Width/Height: the Term may be embedded
-	// in a multi-pane layout where the parent container dictates
-	// dimensions. Using w.WindowSize() here would overflow the pane.
-	// Theme selection is the embedder's business (e.g. Workspace's theme
-	// browser) — Term.View returns a plain Column so the embedder controls
-	// the wrapping.
-	colCfg.Sizing = gui.FillFill
-	return gui.Column(colCfg)
-}
 
 // Close stops the shell, reader, and blink goroutine. Safe to call once;
 // subsequent calls are no-ops. Must be called from the GUI main thread so
@@ -776,6 +703,9 @@ func (t *Term) writeBytes(out []byte) {
 // writeRaw records out and pushes it to the pty. Split out of writeBytes so
 // SendInput can reuse the write without re-firing the tap it came from.
 func (t *Term) writeRaw(out []byte) {
+	// Input to the child means the user has moved on from the failure they
+	// jumped to. Cleared here so keys, SendInput and wheel-as-arrows all agree.
+	t.failBox.active = false
 	// Opens a latency measurement (no-op unless GOTERM_LATENCY is set). Stamped
 	// before the write so the pty hand-off counts against the child's span, not
 	// against nothing.

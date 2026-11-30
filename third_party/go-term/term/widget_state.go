@@ -95,8 +95,12 @@ type syncState struct {
 // layout, View reads the window's IME state for change detection, and
 // onDraw reads layoutX/Y for IMESetRect.
 type imeState struct {
-	compText         string  // cached composition text for change detection
-	compCursor       int     // cached composition cursor position
+	compText   string // cached composition text for change detection
+	compCursor int    // cached composition cursor position
+	// compSelLen is the length in runes of the clause being converted, which
+	// starts at compCursor. Zero when no clause is selected. drawIME draws it
+	// with a thick rule (#326).
+	compSelLen       int
 	layoutX, layoutY float32 // widget absolute position (AmendLayout)
 	composing        bool    // whether IME composition is active
 }
@@ -133,6 +137,19 @@ type searchState struct {
 	active     bool
 	regex      bool // true: match via re instead of plain text
 	cacheRegex bool
+}
+
+// failBoxState records the failed command the last jump landed on, so the
+// draw pass can outline its prompt and output. The span is in content rows,
+// which only stay meaningful while the mark stream is unchanged: every path
+// that moves content rows (scrollback eviction, ED 3, reflow) and every new
+// OSC 133 mark bumps marksVer. So the box is valid only while ver still
+// matches, and needs no row-shift bookkeeping of its own. A new command
+// starting is also exactly when the user has moved on from the old failure.
+type failBoxState struct {
+	span   commandSpan
+	ver    uint64
+	active bool
 }
 
 // copySelMode is copy mode's selection state: none yet, character-wise (v), or
@@ -196,8 +213,12 @@ type scrollbarState struct {
 	// dragging is true while the user holds the thumb; grabDy is the
 	// pointer offset from the thumb top captured at grab time so the thumb
 	// tracks the cursor without snapping its center to the pointer.
+	// lastY is the pointer Y of the previous drag event. scrollbarDrag moves
+	// the view by the change from lastY, so output that the reader pins in
+	// between moves is kept (see scrollbarDrag).
 	dragging bool
 	grabDy   float32
+	lastY    float32
 }
 
 // mouseState tracks pointer state for selection drags, host-side mouse
@@ -298,10 +319,25 @@ type drawBufs struct {
 	bidiVisRows [][]cell        // visual-reordered rows for current frame
 	bidiV2LRows [][]int         // visual→logical column maps
 	bidiScratch []cell          // reused per-row cell buffer for BiDi pre-pass
+	// resolvedFlat is the backing store for resolvedRows: one resolveCell
+	// per viewport cell, resolved once per non-live frame and shared by
+	// the BiDi scan and both text passes. Grown on resize, resliced (never
+	// reallocated) per frame, so the OnDraw hot path allocates nothing.
+	resolvedFlat []cell   // backing store, rows*cols cells
+	resolvedRows [][]cell // per-frame row views into resolvedFlat
 	// phRects accumulates the Kitty Unicode-placeholder rectangles found in
 	// the viewport (see drawPlaceholders). Kept here so a screen full of
 	// placeholder cells does not allocate every frame.
 	phRects []placeholderRect
+	// imeRunes/imeWidths are drawIME's decoded preedit and per-rune column
+	// widths. drawState aliases them for drawCursor. Kept here so a redraw
+	// while composing does not allocate two slices every frame.
+	imeRunes  []rune
+	imeWidths []int
+	// imeShiftRow is the cursor row as prepareIMEShift redraws it while the
+	// user composes: the cells from the cursor on moved right by the preedit
+	// width. Reused so composing does not allocate a row every frame.
+	imeShiftRow []cell
 }
 
 // Term is a terminal-emulator widget bound to a single pty-backed shell.
@@ -433,6 +469,10 @@ type Term struct {
 
 	search searchState
 
+	// failBox is the red outline jumpToFailure leaves around the command it
+	// landed on. Main-thread only, like search.
+	failBox failBoxState
+
 	copy copyState
 
 	hints hintState
@@ -475,6 +515,28 @@ type Term struct {
 	// focusID is a unique per-Term focus ID so multiple terminals
 	// in the same window don't compete for the same focus slot.
 	focusID string
+
+	// effFocusID is focusID as the last layout generation resolved it: the
+	// leaf joined to the pane's ID-bearing ancestors ("tabs:term-3" inside a
+	// TabControl). go-gui's SetFocus takes this form, never the bare leaf
+	// (go-gui#1284). Empty until the first generation. Main goroutine only:
+	// written in termView.GenerateLayout, read there and in SetFocused's queued
+	// command, both on the main thread.
+	effFocusID string
+
+	// focusHeld records that the window's focus has been on this pane since the
+	// last SetFocused change. It is what tells a user's move to another widget
+	// (a click on a text field: yield) apart from focus that was never ours yet
+	// (bootstrap, or go-gui's repair of a dead ID: take it). See syncFocus. Main
+	// goroutine only.
+	focusHeld bool
+
+	// focusYielded is set when the user moved focus off this pane to another
+	// widget in the window (#323). While set, the pane stops taking focus back
+	// and draws as unfocused (ownsKeys). It clears when focus comes back, on its
+	// own or through SetFocused. Atomic: the blink and notify paths read it off
+	// the main goroutine.
+	focusYielded atomic.Bool
 
 	// winFocused tracks whether the *window* has focus. It is fed only by the
 	// EventFocused/EventUnfocused pair in HandleWindowEvent, i.e. by real

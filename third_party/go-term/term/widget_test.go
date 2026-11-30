@@ -169,6 +169,34 @@ func (r *recordingNotifier) Notify(title, body string) {
 	r.mu.Unlock()
 }
 
+// waitNotified waits for one notifier signal. It fails the test instead of
+// blocking forever, so a dropped notification shows as a failure, not as a
+// 10-minute CI timeout (#316).
+func waitNotified(t *testing.T, ch <-chan struct{}) {
+	t.Helper()
+	select {
+	case <-ch:
+	case <-time.After(2 * time.Second):
+		t.Fatal("timeout waiting for notification")
+	}
+}
+
+// waitNotifyIdle waits until notifyAsync's delivery goroutine clears
+// notifyBusy. The notifier signals the test from inside that goroutine, before
+// the deferred Store(false) runs, so a test that feeds a second notification
+// must wait here first. Otherwise notifyAsync drops it, which is the correct
+// production behaviour while busy (#316).
+func waitNotifyIdle(t *testing.T, tm *Term) {
+	t.Helper()
+	deadline := time.Now().Add(2 * time.Second)
+	for tm.notifyBusy.Load() {
+		if time.Now().After(deadline) {
+			t.Fatal("timeout waiting for notifyBusy to clear")
+		}
+		time.Sleep(time.Millisecond)
+	}
+}
+
 func TestNotify_DesktopNotifier_NoCallback(t *testing.T) {
 	// When OnNotify is nil, OSC 9/777 must reach the notifier interface.
 	rec := &recordingNotifier{}
@@ -185,17 +213,23 @@ func TestNotify_DesktopNotifier_NoCallback(t *testing.T) {
 	// Bounded channel replaces time.Sleep — deterministic and fast.
 	notified := make(chan struct{}, 2)
 
-	// Wrap notif so each Notify call signals the channel.
+	// Wrap notif so each Notify call signals the channel. The sleep after the
+	// send keeps Notify from returning at once, so notifyAsync's deferred
+	// notifyBusy.Store(false) runs well after the test wakes. That makes the
+	// race in #316 happen on every run: without waitNotifyIdle the second
+	// feed lands while busy, is dropped by design, and the test never sees it.
 	tm.notif = notifierFunc(func(title, body string) {
 		rec.Notify(title, body)
 		notified <- struct{}{}
+		time.Sleep(20 * time.Millisecond)
 	})
 
 	feed(t, g, p, []byte("\x1b]9;hello world\x07"))
-	<-notified
+	waitNotified(t, notified)
+	waitNotifyIdle(t, tm)
 
 	feed(t, g, p, []byte("\x1b]777;notify;my title;my body\x07"))
-	<-notified
+	waitNotified(t, notified)
 
 	rec.mu.Lock()
 	defer rec.mu.Unlock()
@@ -679,7 +713,7 @@ func TestCellRunKey_PlainCell(t *testing.T) {
 	g := newGrid(4, 8)
 	base := gui.TextStyle{Typeface: glyph.TypefaceRegular}
 	cell := cell{Ch: 'A', FG: 7, BG: 0, Width: 1}
-	k := cellRunKey(cell, base, g, -1, -1, false, false)
+	k := cellRunKey(cell, base, g, 0, false)
 	if k.ulStyle != ulNone || k.strikethrough {
 		t.Error("plain cell should have no decoration")
 	}
@@ -696,12 +730,12 @@ func TestCellRunKey_OSC4Override(t *testing.T) {
 	c := cell{Ch: 'A', FG: 1, Width: 1}
 
 	feed(t, g, p, []byte("\x1b]4;1;#00ff00\x07"))
-	if got, want := cellRunKey(c, base, g, -1, -1, false, false).color, gui.RGB(0, 0xFF, 0); got != want {
+	if got, want := cellRunKey(c, base, g, 0, false).color, gui.RGB(0, 0xFF, 0); got != want {
 		t.Errorf("after OSC 4: color = %+v, want %+v", got, want)
 	}
 
 	feed(t, g, p, []byte("\x1b]104;1\x07"))
-	if got, want := cellRunKey(c, base, g, -1, -1, false, false).color, DefaultTheme.ANSI[1]; got != want {
+	if got, want := cellRunKey(c, base, g, 0, false).color, DefaultTheme.ANSI[1]; got != want {
 		t.Errorf("after OSC 104: color = %+v, want %+v", got, want)
 	}
 }
@@ -710,7 +744,7 @@ func TestCellRunKey_BoldItalic(t *testing.T) {
 	g := newGrid(4, 8)
 	base := gui.TextStyle{Typeface: glyph.TypefaceRegular}
 	cell := cell{Ch: 'B', Width: 1, Attrs: attrBold | attrItalic}
-	k := cellRunKey(cell, base, g, -1, -1, false, false)
+	k := cellRunKey(cell, base, g, 0, false)
 	if k.typeface != glyph.TypefaceBoldItalic {
 		t.Errorf("bold+italic: got %v, want BoldItalic", k.typeface)
 	}
@@ -730,7 +764,7 @@ func TestCellRunKey_GeometryGlyphsIgnoreBoldTypeface(t *testing.T) {
 			g := newGrid(4, 8)
 			base := gui.TextStyle{Typeface: glyph.TypefaceRegular}
 			cell := cell{Ch: tc.ch, Width: 1, Attrs: attrBold}
-			k := cellRunKey(cell, base, g, -1, -1, false, false)
+			k := cellRunKey(cell, base, g, 0, false)
 			if k.typeface != glyph.TypefaceRegular {
 				t.Fatalf("geometry glyph %q should not switch to bold typeface, got %v", tc.ch, k.typeface)
 			}
@@ -742,7 +776,7 @@ func TestCellRunKey_NonGeometryGlyphStillBolds(t *testing.T) {
 	g := newGrid(4, 8)
 	base := gui.TextStyle{Typeface: glyph.TypefaceRegular}
 	cell := cell{Ch: 'A', Width: 1, Attrs: attrBold}
-	k := cellRunKey(cell, base, g, -1, -1, false, false)
+	k := cellRunKey(cell, base, g, 0, false)
 	if k.typeface != glyph.TypefaceBold {
 		t.Fatalf("text glyph should still bold, got %v", k.typeface)
 	}
@@ -752,7 +786,7 @@ func TestCellRunKey_GeometryGlyph_BoldItalicUsesItalic(t *testing.T) {
 	g := newGrid(4, 8)
 	base := gui.TextStyle{Typeface: glyph.TypefaceRegular}
 	cell := cell{Ch: '│', Width: 1, Attrs: attrBold | attrItalic}
-	k := cellRunKey(cell, base, g, -1, -1, false, false)
+	k := cellRunKey(cell, base, g, 0, false)
 	// Bold is suppressed; italic is not — TypefaceItalic expected.
 	if k.typeface != glyph.TypefaceItalic {
 		t.Fatalf("geometry glyph bold+italic: got %v, want TypefaceItalic", k.typeface)
@@ -794,7 +828,7 @@ func TestCellRunKey_Underline(t *testing.T) {
 	g := newGrid(4, 8)
 	base := gui.TextStyle{}
 	cell := cell{Ch: 'C', Width: 1, Attrs: attrUnderline, ULStyle: ulSingle, ULColor: defaultColor}
-	k := cellRunKey(cell, base, g, -1, -1, false, false)
+	k := cellRunKey(cell, base, g, 0, false)
 	if k.ulStyle != ulSingle {
 		t.Errorf("underline attr: expected ulSingle in key, got %d", k.ulStyle)
 	}
@@ -804,7 +838,7 @@ func TestCellRunKey_Strikethrough(t *testing.T) {
 	g := newGrid(4, 8)
 	base := gui.TextStyle{}
 	cell := cell{Ch: 'D', Width: 1, Attrs: attrStrikethrough}
-	k := cellRunKey(cell, base, g, -1, -1, false, false)
+	k := cellRunKey(cell, base, g, 0, false)
 	if !k.strikethrough {
 		t.Error("strikethrough attr: expected strikethrough in key")
 	}
@@ -814,7 +848,7 @@ func TestCellRunKey_LinkForcesUnderline(t *testing.T) {
 	g := newGrid(4, 8)
 	base := gui.TextStyle{}
 	cell := cell{Ch: 'E', Width: 1, LinkID: 42}
-	k := cellRunKey(cell, base, g, -1, -1, false, false)
+	k := cellRunKey(cell, base, g, 0, false)
 	if k.ulStyle == ulNone {
 		t.Error("linked cell: expected underline forced on by linkID")
 	}
@@ -828,8 +862,8 @@ func TestCellRunKey_LinkHoverRecolorCmdOnly(t *testing.T) {
 	// Place a cell with the same link ID at (0, 1) so hover matches.
 	g.Cells[1].LinkID = 42
 
-	kNoCmd := cellRunKey(cell, base, g, 0, 1, false, false)
-	kCmd := cellRunKey(cell, base, g, 0, 1, true, false)
+	kNoCmd := cellRunKey(cell, base, g, 0, false)
+	kCmd := cellRunKey(cell, base, g, 42, false)
 
 	if kCmd.color == kNoCmd.color {
 		t.Error("Cmd held over same-link cell: expected color to differ (hover recolor)")
@@ -846,7 +880,7 @@ func TestCellRunKey_DifferentLinksSameStyleCoalesce(t *testing.T) {
 	base := gui.TextStyle{}
 	a := cell{Ch: 'x', Width: 1, LinkID: 1}
 	b := cell{Ch: 'y', Width: 1, LinkID: 2}
-	if cellRunKey(a, base, g, -1, -1, false, false) != cellRunKey(b, base, g, -1, -1, false, false) {
+	if cellRunKey(a, base, g, 0, false) != cellRunKey(b, base, g, 0, false) {
 		t.Error("same-style cells in different links must produce equal keys")
 	}
 }
@@ -856,7 +890,7 @@ func TestCellRunKey_DimHalvesColor(t *testing.T) {
 	base := gui.TextStyle{}
 	cell := cell{Ch: 'F', Width: 1, Attrs: attrDim}
 	cell.FG = rgbColor(200, 100, 50)
-	k := cellRunKey(cell, base, g, -1, -1, false, false)
+	k := cellRunKey(cell, base, g, 0, false)
 	// Dim halves each channel via integer division.
 	want := gui.RGB(100, 50, 25)
 	if k.color != want {
@@ -870,13 +904,13 @@ func TestCellRunKey_URLHoverAppliesUnderlineAndBlue(t *testing.T) {
 	cell := cell{Ch: 'A', Width: 1, FG: rgbColor(200, 200, 200)}
 
 	// urlHover=false — no underline, no recolor.
-	kOff := cellRunKey(cell, base, g, -1, -1, false, false)
+	kOff := cellRunKey(cell, base, g, 0, false)
 	if kOff.ulStyle != ulNone {
 		t.Error("urlHover false: expected no underline")
 	}
 
 	// urlHover=true — underline forced on + blue recolor.
-	kOn := cellRunKey(cell, base, g, -1, -1, false, true)
+	kOn := cellRunKey(cell, base, g, 0, true)
 	if kOn.ulStyle == ulNone {
 		t.Error("urlHover true: expected underline forced on")
 	}
@@ -895,7 +929,7 @@ func TestCellRunKey_URLHoverVsExplicitLink(t *testing.T) {
 	g.Cells[0].LinkID = 7
 
 	// urlHover=true but LinkID is set → explicit-link path applies (Cmd-hover).
-	k := cellRunKey(cell, base, g, 0, 0, true, true)
+	k := cellRunKey(cell, base, g, 7, true)
 	if k.ulStyle == ulNone {
 		t.Error("explicit link with urlHover: expected underline from link path")
 	}
@@ -931,7 +965,7 @@ func BenchmarkForegroundPass(b *testing.B) {
 				if cell.Width == 0 && cell.Ch == 0 {
 					continue
 				}
-				_ = cellRunKey(cell, base, g, -1, -1, false, false)
+				_ = cellRunKey(cell, base, g, 0, false)
 			}
 		}
 	}
@@ -2572,7 +2606,7 @@ func TestTerm_IMECompositionState(t *testing.T) {
 	})
 
 	// Invoke View to let it detect the composition and update cached state
-	_ = term.View(win)
+	_ = term.View(win).GenerateLayout(win)
 
 	if !term.ime.composing {
 		t.Error("expected ime.composing to be true")
@@ -2590,7 +2624,7 @@ func TestTerm_IMECompositionState(t *testing.T) {
 		IMEText: "",
 	})
 
-	_ = term.View(win)
+	_ = term.View(win).GenerateLayout(win)
 
 	if term.ime.composing {
 		t.Error("expected ime.composing to be false after clear")
@@ -2625,7 +2659,7 @@ func TestTerm_IMEComposition_UnfocusedPaneIgnores(t *testing.T) {
 	// Unfocused pane: the window is composing, this pane must ignore it.
 	term.SetFocused(false)
 	compose()
-	_ = term.View(win)
+	_ = term.View(win).GenerateLayout(win)
 	if term.ime.composing {
 		t.Error("unfocused pane adopted composition state")
 	}
@@ -2636,7 +2670,7 @@ func TestTerm_IMEComposition_UnfocusedPaneIgnores(t *testing.T) {
 	// Focused pane: same window state, now it must be picked up. Proves the
 	// gate keys off focus rather than being a dead branch.
 	term.SetFocused(true)
-	_ = term.View(win)
+	_ = term.View(win).GenerateLayout(win)
 	if !term.ime.composing {
 		t.Error("focused pane did not adopt composition state")
 	}
@@ -2647,7 +2681,7 @@ func TestTerm_IMEComposition_UnfocusedPaneIgnores(t *testing.T) {
 	// Focus moves away mid-composition: the stale preedit must be dropped,
 	// not left painted on the now-inactive pane.
 	term.SetFocused(false)
-	_ = term.View(win)
+	_ = term.View(win).GenerateLayout(win)
 	if term.ime.composing {
 		t.Error("composition state survived losing focus")
 	}
@@ -2675,7 +2709,7 @@ func TestTerm_View_RestoresFocus(t *testing.T) {
 	}
 
 	// View() must restore focus when the Term is focused.
-	_ = term.View(win)
+	_ = term.View(win).GenerateLayout(win)
 	if got := win.FocusID(); got != term.focusID {
 		t.Errorf("after View, FocusID = %q, want %q", got, term.focusID)
 	}
@@ -2684,7 +2718,7 @@ func TestTerm_View_RestoresFocus(t *testing.T) {
 	// FocusID guard in View() skips the SetFocus call only when this
 	// Term already owns the ID.
 	win.SetFocus("some-other-widget")
-	_ = term.View(win)
+	_ = term.View(win).GenerateLayout(win)
 	if got := win.FocusID(); got != term.focusID {
 		t.Errorf("after View over foreign focus, FocusID = %q, want %q", got, term.focusID)
 	}
@@ -2692,7 +2726,7 @@ func TestTerm_View_RestoresFocus(t *testing.T) {
 	// When unfocused, View() must not overwrite focus.
 	term.SetFocused(false)
 	win.ClearFocus()
-	_ = term.View(win)
+	_ = term.View(win).GenerateLayout(win)
 	if got := win.FocusID(); got != "" {
 		t.Errorf("unfocused: after View, FocusID = %q, want empty", got)
 	}
@@ -4017,7 +4051,7 @@ func TestCellRunKey_DefaultULColorFollowsDimmedText(t *testing.T) {
 		Ch: 'A', FG: 7, BG: defaultColor, ULColor: defaultColor,
 		Width: 1, ULStyle: ulSingle, Attrs: attrDim,
 	}
-	k := cellRunKey(c, base, g, -1, -1, false, false)
+	k := cellRunKey(c, base, g, 0, false)
 	if k.ulColor != k.color {
 		t.Errorf("ulColor = %+v, want text color %+v", k.ulColor, k.color)
 	}
@@ -4032,7 +4066,7 @@ func TestCellRunKey_ExplicitULColorIgnoresDim(t *testing.T) {
 		Ch: 'A', FG: 7, BG: defaultColor, Width: 1, ULStyle: ulSingle,
 		ULColor: rgbColor(255, 161, 1), Attrs: attrDim,
 	}
-	if got := cellRunKey(c, base, g, -1, -1, false, false).ulColor; got != want {
+	if got := cellRunKey(c, base, g, 0, false).ulColor; got != want {
 		t.Errorf("ulColor = %+v, want %+v", got, want)
 	}
 }
@@ -4048,7 +4082,7 @@ func TestCellRunKey_DefaultULColorFollowsContrast(t *testing.T) {
 		Ch: 'A', FG: rgbColor(255, 161, 1), BG: defaultColor,
 		ULColor: defaultColor, Width: 1, ULStyle: ulSingle,
 	}
-	k := cellRunKey(c, base, g, -1, -1, false, false)
+	k := cellRunKey(c, base, g, 0, false)
 	if k.ulColor != k.color {
 		t.Errorf("ulColor = %+v, want clamped text color %+v", k.ulColor, k.color)
 	}
@@ -4066,8 +4100,8 @@ func TestCellRunKey_DefaultULColorFollowsHover(t *testing.T) {
 		Ch: 'A', FG: 7, BG: defaultColor, ULColor: defaultColor,
 		Width: 1, ULStyle: ulSingle,
 	}
-	plain := cellRunKey(c, base, g, -1, -1, false, false)
-	hovered := cellRunKey(c, base, g, -1, -1, false, true)
+	plain := cellRunKey(c, base, g, 0, false)
+	hovered := cellRunKey(c, base, g, 0, true)
 	if hovered.color == plain.color {
 		t.Fatal("premise broken: hover recolor did not change the text color")
 	}
