@@ -2,8 +2,8 @@
 
 ## Overview
 
-`termiz` is a minimal terminal emulator: one native, GPU-accelerated window
-running a real shell on a PTY. Go module `github.com/ernilambar/termiz`, with
+`termzing` is a minimal terminal emulator: one native, GPU-accelerated window
+running a real shell on a PTY. Go module `github.com/ernilambar/termzing`, with
 `go-gui` for windowing/rendering and `go-term` for terminal emulation.
 
 ## Setup
@@ -17,21 +17,21 @@ go mod download
 
 No env vars or secrets needed. Files the app uses:
 
-- Config: `$XDG_CONFIG_HOME/termiz/config.toml` (default
-  `~/.config/termiz/config.toml`), see `config.go`.
-- State: `$XDG_STATE_HOME/termiz/state.toml` (default
-  `~/.local/state/termiz/state.toml`), last shell directory, see `state.go`.
-- Log: `~/Library/Logs/termiz.log` (`logfile.go`), since a GUI launch's stderr
+- Config: `$XDG_CONFIG_HOME/termzing/config.toml` (default
+  `~/.config/termzing/config.toml`), see `config.go`.
+- State: `$XDG_STATE_HOME/termzing/state.toml` (default
+  `~/.local/state/termzing/state.toml`), last shell directory, see `state.go`.
+- Log: `~/Library/Logs/termzing.log` (`logfile.go`), since a GUI launch's stderr
   goes nowhere; truncated at launch past 1 MiB.
 
 ## Commands
 
 ```bash
-go build -o termiz .
+go build -o termzing .
 go test ./...
 go vet ./...
 gofmt -w .
-./termiz
+./termzing
 ./scripts/dev.sh [--release]
 ./scripts/bundle.sh
 ```
@@ -86,13 +86,13 @@ gofmt -w .
   display name. No version in the manifest.
 - **Icons** (`assets/`): `icon.svg` → `icon.png`, 1024×1024, full-bleed and
   opaque (macOS 26 masks it; transparency gets a gray plate). `buildapp` turns
-  it into `termiz.icns`. `icon-dock.svg` → `icon-dock.png` (pre-rounded, 824px
+  it into `termzing.icns`. `icon-dock.svg` → `icon-dock.png` (pre-rounded, 824px
   grid) is embedded as `WindowCfg.IconPNG`, because the Dock draws it unmasked.
   Re-render both at 1024×1024; keep the file names.
 - **Theme:** `theme.name` matches go-term's corpus case-insensitively
   (`theme.go`), is passed as `Cfg.Themes[0]` so `COLORFGBG` agrees, and picks
   the chrome via `Theme.IsDark` (`chromeTheme`). Unknown names warn and fall
-  back to `Default`. Never invent a palette; `termiz themes` is the list.
+  back to `Default`. Never invent a palette; `termzing themes` is the list.
 - **State** is written, never read as settings. `watchDir` samples the shell's
   directory every 2s, writing only on change; `rememberDir` flushes it and must
   run before `tm.Close()`. `terminal.dir` pins the start directory and disables
@@ -109,7 +109,7 @@ The version lives only in `const version` in `main.go`.
 1. Bump it, promote the unreleased changelog block, and validate with
    `npx @nilambar/flatlog validate X.Y.Z`. Run the quality gate.
 2. `release.yml` fails when the release version does not match `const version`,
-   and publishes `Termiz-macos-arm64.zip` and `SHA256SUMS`.
+   and publishes `Termzing-macos-arm64.zip` and `SHA256SUMS`.
 
 ## Changelog
 
@@ -118,7 +118,7 @@ via `npx @nilambar/flatlog`; no dependency is added to the repo. There is no
 unreleased block at present.
 Released headers are `## X.Y.Z - YYYY-MM-DD`, newest first; bullets stay flat
 and grouped `Added:` → `Changed:` → `Fixed:`. Validate the file with
-`npx @nilambar/flatlog validate 0.1.4`, which also checks that the topmost
+`npx @nilambar/flatlog validate 0.1.0`, which also checks that the topmost
 release matches `const version`; `get-release-notes` prints the bullets for a
 release. See flatlog's `CHANGELOG_GUIDE.md` for the full rule list.
 
@@ -127,8 +127,8 @@ release. See flatlog's `CHANGELOG_GUIDE.md` for the full rule list.
 Each must exit 0 before work is complete; `gofmt -l .` must print nothing:
 
 ```bash
-gofmt -l . && go vet ./... && go test ./... && go build -o termiz . && npx @nilambar/flatlog validate 0.1.4
+gofmt -l . && go vet ./... && go test ./... && go build -o termzing . && npx @nilambar/flatlog validate 0.1.0
 ```
 
-For UI/runtime changes, also run `./termiz` and confirm the window opens and
+For UI/runtime changes, also run `./termzing` and confirm the window opens and
 the shell responds.

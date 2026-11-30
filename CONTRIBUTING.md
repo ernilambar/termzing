@@ -11,22 +11,22 @@ The project is maintained by
 - Go 1.27.4 or later (see `go.mod`)
 - macOS 15 (Sequoia) or later on Apple silicon, plus Xcode Command Line
   Tools — `xcode-select --install`. The Metal backend is Objective-C, so cgo is
-  required. termiz targets darwin/arm64 only; older macOS versions are not
+  required. termzing targets darwin/arm64 only; older macOS versions are not
   supported.
 
 ### Set up
 
 ```sh
-git clone git@github.com:ernilambar/termiz.git
-cd termiz
+git clone git@github.com:ernilambar/termzing.git
+cd termzing
 go mod download
-go build -o termiz .
+go build -o termzing .
 ```
 
 ## Fix and run
 
 ```sh
-./termiz
+./termzing
 ```
 
 This opens the native window with a live shell; it needs a graphical macOS
@@ -41,9 +41,9 @@ the identity in `appinfo.toml` — build, install, and relaunch in one step:
 ```
 
 This replaces `/Applications/<Name>.app` and kills the running copy, so any
-shell session in it is lost. It also installs a `termiz` CLI shim — in
-`/usr/local/bin` when writable, else `~/.local/bin`, unless `TERMIZ_BIN_DIR`
-says otherwise — so `termiz --help` and `termiz --version` work from a shell.
+shell session in it is lost. It also installs a `termzing` CLI shim — in
+`/usr/local/bin` when writable, else `~/.local/bin`, unless `TERMZING_BIN_DIR`
+says otherwise — so `termzing --help` and `termzing --version` work from a shell.
 `./scripts/bundle.sh` runs the quality gate and builds the same archive a
 release publishes, without installing anything:
 

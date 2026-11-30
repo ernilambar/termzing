@@ -8,7 +8,7 @@ import (
 )
 
 // themeNameDefault names go-term's built-in theme in the config and in
-// `termiz themes`; an empty theme.name selects the same theme.
+// `termzing themes`; an empty theme.name selects the same theme.
 const themeNameDefault = "Default"
 
 // lookupTheme resolves a configured theme name against go-term's bundled
@@ -29,7 +29,7 @@ func lookupTheme(name string) (term.NamedTheme, bool) {
 	return term.NamedTheme{}, false
 }
 
-// themeNames lists every selectable theme for `termiz themes`: the built-in
+// themeNames lists every selectable theme for `termzing themes`: the built-in
 // default first, then the bundled corpus in its sorted order.
 func themeNames() []string {
 	bundled := term.BundledThemes()
