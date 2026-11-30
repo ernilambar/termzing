@@ -43,11 +43,6 @@ jobs:
         with:
           go-version-file: go.mod
           cache: true
-          # third_party/go-term is a separate module, so its lockfile is not
-          # covered by the root one; both drive the same module cache.
-          cache-dependency-path: |
-            go.sum
-            third_party/go-term/go.sum
 
       - name: gofmt
         run: |
@@ -66,13 +61,6 @@ jobs:
 
       - name: Test
         run: go test ./...
-
-      # go.mod replaces go-term with third_party/go-term, a nested module that
-      # ./... does not descend into. The patches it carries touch term/
-      # rendering, so its tests belong in the same gate as ours.
-      - name: Test patched go-term
-        working-directory: third_party/go-term
-        run: go vet ./... && go test ./...
 
       - name: Build
         # Same flags as the release binary, so a link that only breaks under

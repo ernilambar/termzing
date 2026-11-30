@@ -1,7 +1,9 @@
 # Changelog
 
-## X.X.X - YYYY-MM-DD
+## 0.1.4 - 2026-12-01
 - Changed: update go-gui and go-term; raise the minimum macOS version to 15
+- Changed: build against unmodified upstream go-term and remove local patches
+- Changed: drop the font line height setting and geometric box, block, and Powerline rendering
 
 ## 0.1.3 - 2026-11-12
 - Changed: upgrade go-gui and remove the cgo maximize workaround

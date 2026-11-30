@@ -13,7 +13,6 @@ import (
 // applyTermConfig testable without a window or a PTY.
 type liveSettings interface {
 	SetTextStyle(gui.TextStyle)
-	SetLineHeight(float32)
 	SetTheme(term.Theme)
 	SetScrollbackRows(int)
 	SetCursorStyle(term.CursorStyle)
@@ -29,7 +28,6 @@ type liveSettings interface {
 func applyTermConfig(tm liveSettings, old, cfg config, named term.NamedTheme) {
 	if old.Font != cfg.Font {
 		tm.SetTextStyle(gui.TextStyle{Family: cfg.Font.Family, Size: float32(cfg.Font.Size)})
-		tm.SetLineHeight(float32(cfg.Font.LineHeight))
 	}
 	if old.Theme != cfg.Theme {
 		tm.SetTheme(named.Theme)

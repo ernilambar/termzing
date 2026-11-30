@@ -1,16 +1,11 @@
 # Contributing
 
-Contributions are welcome from anyone — bug reports, fixes, documentation, and
-feature work. This guide covers setting up the project, making changes, and
-running the checks required before a pull request.
+> **Archived:** termiz is no longer developed; 0.1.4 is the final release.
+> This guide is a historical record; new contributions are not accepted.
 
-## Who can contribute
-
-Anyone. The project is maintained by
-[Nilambar Sharma](https://nilambar.net/) ([@ernilambar](https://github.com/ernilambar)),
-but external contributions are encouraged. If you are planning a larger change,
-open an issue to discuss the approach first so we can agree on the direction
-before you write code.
+Before the archive, bug reports, fixes, documentation, and feature work from
+anyone were welcome. The project was maintained by
+[Nilambar Sharma](https://nilambar.net/) ([@ernilambar](https://github.com/ernilambar)).
 
 ## Install
 

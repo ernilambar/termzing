@@ -7,6 +7,8 @@ PTY in a small native window rendered by go-gui and go-term — no browser
 engine, no tabs, no panes, and one optional TOML file to change the window,
 font, theme, and terminal.
 
+> **Archived:** termiz is no longer developed. 0.1.4 is the final release.
+
 ## Quick start
 
 Homebrew is the primary install; macOS 15 or later on Apple silicon is
@@ -67,7 +69,7 @@ The full key reference, defaults, includes, and error behavior are in
 - [Installing](docs/install.md) — Homebrew, releases, source builds, CLI shim.
 - [Using termiz](docs/usage.md) — commands, menus, shell, session, log.
 - [Configuration](docs/config.md) — every key, defaults, includes, errors.
-- [Contributing](CONTRIBUTING.md) — workflow and the quality gate.
+- [Contributing](CONTRIBUTING.md) — historical workflow (the project is archived).
 
 ## License
 

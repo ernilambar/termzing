@@ -13,7 +13,6 @@ import (
 // unchanged key calls nothing.
 type liveRecorder struct {
 	style      gui.TextStyle
-	lineHeight float32
 	theme      term.Theme
 	scrollback int
 	cursor     term.CursorStyle
@@ -25,9 +24,6 @@ type liveRecorder struct {
 
 func (r *liveRecorder) SetTextStyle(ts gui.TextStyle) {
 	r.style, r.calls = ts, append(r.calls, "SetTextStyle")
-}
-func (r *liveRecorder) SetLineHeight(v float32) {
-	r.lineHeight, r.calls = v, append(r.calls, "SetLineHeight")
 }
 func (r *liveRecorder) SetTheme(th term.Theme) {
 	r.theme, r.calls = th, append(r.calls, "SetTheme")
@@ -52,7 +48,6 @@ func TestApplyTermConfig(t *testing.T) {
 	cfg := defaultConfig()
 	cfg.Font.Family = "Fira Code"
 	cfg.Font.Size = 14
-	cfg.Font.LineHeight = 1.25
 	cfg.Theme.Name = "Some Theme"
 	cfg.Terminal.ScrollbackRows = 1234
 	cfg.Terminal.CursorStyle = "bar"
@@ -64,14 +59,11 @@ func TestApplyTermConfig(t *testing.T) {
 
 	named := term.NamedTheme{Name: "Some Theme", Theme: term.DefaultTheme}
 	rec := &liveRecorder{}
-	// The defaults differ in every compared key, so all eight setters run.
+	// The defaults differ in every compared key, so all seven setters run.
 	applyTermConfig(rec, defaultConfig(), cfg, named)
 
 	if want := (gui.TextStyle{Family: "Fira Code", Size: 14}); rec.style != want {
 		t.Errorf("TextStyle = %+v, want %+v", rec.style, want)
-	}
-	if rec.lineHeight != 1.25 {
-		t.Errorf("LineHeight = %v, want 1.25", rec.lineHeight)
 	}
 	if !reflect.DeepEqual(rec.theme, term.DefaultTheme) {
 		t.Error("SetTheme was not called with the resolved theme")

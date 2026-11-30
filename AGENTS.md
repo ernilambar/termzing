@@ -6,6 +6,11 @@
 running a real shell on a PTY. Go module `github.com/ernilambar/termiz`, with
 `go-gui` for windowing/rendering and `go-term` for terminal emulation.
 
+## Status
+
+Archived after 0.1.4. No further development is planned; the repository is a
+final-state record.
+
 ## Setup
 
 Go 1.27.4+ (see `go.mod`) on macOS 15+ Apple silicon with a C toolchain: the
@@ -99,10 +104,8 @@ gofmt -w .
   writes. The directory is the OSC 7 report (`cwdLocalPath`, local host only),
   else the process cwd (`cwd_darwin.go`, libproc). Writes are atomic, 0600.
 - New dependencies go through `go.mod`/`go.sum`.
-- **go-term** is patched locally, never upstreamed: `go.mod` replaces it with
-  `third_party/go-term`, generated from the tag in `UPSTREAM` plus `patches/`.
-  Never edit the copy; change a patch and run `scripts/update-goterm.sh [tag]`.
-  Test it with `cd third_party/go-term && go test ./...`.
+- **go-term** is used unmodified from upstream (`v0.20.0` in `go.mod`). There
+  are no local patches, vendored copy, or update script.
 
 ## Release
 
@@ -116,31 +119,20 @@ The version lives only in `const version` in `main.go`.
 ## Changelog
 
 `CHANGELOG.md` is managed with [flatlog](https://github.com/ernilambar/flatlog)
-via `npx @nilambar/flatlog`; no dependency is added to the repo. Add bullets to
-the top unreleased block as work lands and validate the file:
-
-```bash
-npx @nilambar/flatlog bullet "Added: ..."
-npx @nilambar/flatlog bullet "Changed: ..."
-npx @nilambar/flatlog bullet "Fixed: ..."
-npx @nilambar/flatlog validate
-```
-
-Keep the placeholder header `## X.X.X - YYYY-MM-DD` at the top. Released headers
-are `## X.Y.Z - YYYY-MM-DD`, newest first; bullets stay flat and grouped
-`Added:` → `Changed:` → `Fixed:`. At release time, promote the placeholder with
-`npx @nilambar/flatlog release X.Y.Z`, add the next one with
-`npx @nilambar/flatlog next`, and revalidate. `flatlog validate X.Y.Z` also
-checks that the topmost release matches `const version`; `get-release-notes`
-prints the bullets for a release. See flatlog's `CHANGELOG_GUIDE.md` for the
-full rule list.
+via `npx @nilambar/flatlog`; no dependency is added to the repo. The project is
+archived, so 0.1.4 is the final release and there is no unreleased block.
+Released headers are `## X.Y.Z - YYYY-MM-DD`, newest first; bullets stay flat
+and grouped `Added:` → `Changed:` → `Fixed:`. Validate the final file with
+`npx @nilambar/flatlog validate 0.1.4`, which also checks that the topmost
+release matches `const version`; `get-release-notes` prints the bullets for a
+release. See flatlog's `CHANGELOG_GUIDE.md` for the full rule list.
 
 ## Quality gate
 
 Each must exit 0 before work is complete; `gofmt -l .` must print nothing:
 
 ```bash
-gofmt -l . && go vet ./... && go test ./... && go build -o termiz . && npx @nilambar/flatlog validate
+gofmt -l . && go vet ./... && go test ./... && go build -o termiz . && npx @nilambar/flatlog validate 0.1.4
 ```
 
 For UI/runtime changes, also run `./termiz` and confirm the window opens and
