@@ -212,8 +212,8 @@ func TestReadConfigResolvesDir(t *testing.T) {
 		t.Errorf("Terminal.Dir = %q, want %q", cfg.Terminal.Dir, sub)
 	}
 
-	t.Setenv("TERMZING_TEST_DIR", sub)
-	cfg, warnings = readConfig(writeConfig(t, "[terminal]\ndir = \"$TERMZING_TEST_DIR\"\n"))
+	t.Setenv("ZEVTERM_TEST_DIR", sub)
+	cfg, warnings = readConfig(writeConfig(t, "[terminal]\ndir = \"$ZEVTERM_TEST_DIR\"\n"))
 	if len(warnings) != 0 {
 		t.Fatalf("warnings = %q, want none", warnings)
 	}
@@ -223,7 +223,7 @@ func TestReadConfigResolvesDir(t *testing.T) {
 }
 
 func TestReadConfigRejectsMissingDir(t *testing.T) {
-	cfg, warnings := readConfig(writeConfig(t, "[terminal]\ndir = \"/nonexistent/termzing-test\"\n"))
+	cfg, warnings := readConfig(writeConfig(t, "[terminal]\ndir = \"/nonexistent/zevterm-test\"\n"))
 	if len(warnings) != 1 || !strings.Contains(warnings[0], "terminal.dir") {
 		t.Fatalf("warnings = %q, want one about terminal.dir", warnings)
 	}
@@ -252,14 +252,14 @@ func TestShellSpecPrecedence(t *testing.T) {
 }
 
 func TestConfigPath(t *testing.T) {
-	t.Setenv("XDG_CONFIG_HOME", "/tmp/termzing-xdg")
-	if got, err := configPath(); err != nil || got != "/tmp/termzing-xdg/termzing/config.toml" {
+	t.Setenv("XDG_CONFIG_HOME", "/tmp/zevterm-xdg")
+	if got, err := configPath(); err != nil || got != "/tmp/zevterm-xdg/zevterm/config.toml" {
 		t.Errorf("configPath() = %q, %v; want the XDG path", got, err)
 	}
 
 	t.Setenv("XDG_CONFIG_HOME", "relative")
-	t.Setenv("HOME", "/home/termzing")
-	if got, err := configPath(); err != nil || got != "/home/termzing/.config/termzing/config.toml" {
+	t.Setenv("HOME", "/home/zevterm")
+	if got, err := configPath(); err != nil || got != "/home/zevterm/.config/zevterm/config.toml" {
 		t.Errorf("configPath() = %q, %v; want the ~/.config fallback", got, err)
 	}
 }
@@ -312,9 +312,9 @@ func TestReadConfigIncludingFileWins(t *testing.T) {
 func TestReadConfigExpandsConfigFilePath(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
-	writeConfigAt(t, filepath.Join(home, "dotfiles", "termzing.toml"), "[font]\nsize = 22\n")
+	writeConfigAt(t, filepath.Join(home, "dotfiles", "zevterm.toml"), "[font]\nsize = 22\n")
 	path := filepath.Join(t.TempDir(), "config.toml")
-	writeConfigAt(t, path, "config_file = \"~/dotfiles/termzing.toml\"\n")
+	writeConfigAt(t, path, "config_file = \"~/dotfiles/zevterm.toml\"\n")
 
 	cfg, warnings := readConfig(path)
 	if len(warnings) != 0 {
@@ -491,11 +491,11 @@ func TestReadConfigDownloadDir(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
 
-	cfg, warnings := readConfig(writeConfig(t, "[terminal]\ndownload_dir = \"~/Downloads/termzing\"\n"))
+	cfg, warnings := readConfig(writeConfig(t, "[terminal]\ndownload_dir = \"~/Downloads/zevterm\"\n"))
 	if len(warnings) != 0 {
 		t.Fatalf("warnings = %q, want none", warnings)
 	}
-	if want := filepath.Join(home, "Downloads", "termzing"); cfg.Terminal.DownloadDir != want {
+	if want := filepath.Join(home, "Downloads", "zevterm"); cfg.Terminal.DownloadDir != want {
 		t.Errorf("DownloadDir = %q, want %q", cfg.Terminal.DownloadDir, want)
 	}
 

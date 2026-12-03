@@ -16,7 +16,7 @@ jobs:
     name: Build macOS arm64
     # The Metal backend is Objective-C, so cgo is mandatory on macOS. Every
     # macOS standard runner except the explicit `*-intel` images is Apple
-    # silicon; darwin/arm64 is the only target termzing ships, so there is no
+    # silicon; darwin/arm64 is the only target zevterm ships, so there is no
     # Intel job and no universal binary.
     runs-on: macos-15
     # Build, bundle and publish; a hang must not reach the 6-hour job cap.
@@ -83,10 +83,10 @@ jobs:
           echo "APP_NAME=$app_name" >> "$GITHUB_ENV"
 
           mkdir -p dist
-          go build -trimpath -ldflags="-s -w" -o dist/termzing .
+          go build -trimpath -ldflags="-s -w" -o dist/zevterm .
           # Guards the single supported target: a misconfigured GOARCH must
           # fail the release instead of shipping a binary that will not launch.
-          arch="$(lipo -archs dist/termzing)"
+          arch="$(lipo -archs dist/zevterm)"
           if [ "$arch" != "arm64" ]; then
             echo "expected arm64 binary, got: $arch" >&2
             exit 1
@@ -98,8 +98,8 @@ jobs:
             -o "$PWD/dist" \
             -manifest "$PWD/appinfo.toml" \
             -version "$VERSION" \
-            dist/termzing
-          app_arch="$(lipo -archs "dist/$app_name.app/Contents/MacOS/termzing")"
+            dist/zevterm
+          app_arch="$(lipo -archs "dist/$app_name.app/Contents/MacOS/zevterm")"
           if [ "$app_arch" != "arm64" ]; then
             echo "expected arm64 app binary, got: $app_arch" >&2
             exit 1

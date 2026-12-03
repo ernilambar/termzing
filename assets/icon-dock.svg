@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
-  <title>Termzing (Dock)</title>
+  <title>Zevterm (Dock)</title>
   <desc>Runtime app icon: 824 squircle on the classic grid with a transparent
   surround. The Dock draws this image as-is, so the shape must be baked in.</desc>
   <defs>

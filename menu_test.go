@@ -95,7 +95,7 @@ func TestOpenConfigInEditorEditorPrecedence(t *testing.T) {
 				t.Errorf("editor = %q, want %q", got[0], wantEditor)
 			}
 
-			wantPath := filepath.Join(dir, "termzing", "config.toml")
+			wantPath := filepath.Join(dir, "zevterm", "config.toml")
 			if got[1] != wantPath {
 				t.Errorf("path = %q, want %q", got[1], wantPath)
 			}
@@ -141,7 +141,7 @@ func TestOpenConfigInEditorFallsBackToTextEditor(t *testing.T) {
 	}
 
 	got := waitForEditorArgs(t, capture)
-	want := filepath.Join(dir, "cfg", "termzing", "config.toml")
+	want := filepath.Join(dir, "cfg", "zevterm", "config.toml")
 	if len(got) != 2 || got[0] != "-t" || got[1] != want {
 		t.Fatalf("open argv = %q, want [-t %s]", got, want)
 	}
@@ -195,7 +195,7 @@ func TestOpenConfigInEditorUnresolvedEditorFallsBack(t *testing.T) {
 	dir := t.TempDir()
 	t.Setenv("XDG_CONFIG_HOME", filepath.Join(dir, "cfg"))
 	t.Setenv("VISUAL", "")
-	t.Setenv("EDITOR", "termzing-no-such-editor -w")
+	t.Setenv("EDITOR", "zevterm-no-such-editor -w")
 
 	bin := filepath.Join(dir, "bin")
 	if err := os.MkdirAll(bin, 0o755); err != nil {
@@ -221,9 +221,9 @@ func TestOpenConfigInEditorUnresolvedEditorFallsBack(t *testing.T) {
 // moved into the app menu by native code, so their IDs are the contract
 // installMenubar relies on.
 func TestMenubarCfg(t *testing.T) {
-	mb := menubarCfg("Termzing", func() {}, func() {})
-	if mb.AppName != "Termzing" || !mb.IncludeWindowMenu {
-		t.Errorf("menubar = %+v, want AppName Termzing with the window menu", mb)
+	mb := menubarCfg("Zevterm", func() {}, func() {})
+	if mb.AppName != "Zevterm" || !mb.IncludeWindowMenu {
+		t.Errorf("menubar = %+v, want AppName Zevterm with the window menu", mb)
 	}
 	if len(mb.Menus) != 1 || mb.Menus[0].Title != settingsMenuTitle {
 		t.Fatalf("menus = %+v, want one %q menu", mb.Menus, settingsMenuTitle)
@@ -241,7 +241,7 @@ func TestMenubarCfg(t *testing.T) {
 	}
 
 	// A nil callback (no window yet) must not produce a dead menu item.
-	if got := menubarCfg("Termzing", nil, nil).Menus[0].Items; len(got) != 1 {
+	if got := menubarCfg("Zevterm", nil, nil).Menus[0].Items; len(got) != 1 {
 		t.Errorf("items without reload = %+v, want Settings only", got)
 	}
 }

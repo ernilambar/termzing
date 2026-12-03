@@ -24,7 +24,7 @@ var loginPATH = sync.OnceValue(func() string { return probePATH(pathShell()) })
 
 // pathMarker tags the PATH line in the probe's output, because an
 // interactive startup file may print its own text to stdout.
-const pathMarker = "__TERMZING_PATH__="
+const pathMarker = "__ZEVTERM_PATH__="
 
 // probePATH runs shell as an interactive login shell, the way the terminal
 // starts it, so PATH set in ~/.zshrc counts as well as ~/.zprofile.
