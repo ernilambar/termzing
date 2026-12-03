@@ -30,8 +30,8 @@ commands are informational:
 
 ```bash
 zevterm             # open the window on your login shell
-zevterm --help      # or -h, or `help`
-zevterm --version   # or -V, or `version`
+zevterm --help      # or -h
+zevterm --version   # or -V
 zevterm themes      # list the bundled color themes
 ```
 
@@ -41,25 +41,10 @@ The app menu holds `Settings…` (⌘,) and `Reload Configuration` (⌘⇧,). Se
 ## Configuration
 
 Settings live in one optional file, `$XDG_CONFIG_HOME/zevterm/config.toml`
-(`~/.config/zevterm/config.toml` when `XDG_CONFIG_HOME` is unset):
-
-```toml
-[window]
-maximize = true
-
-[font]
-family = "Menlo"
-size   = 12
-
-[theme]
-name = "Catppuccin Mocha"
-```
-
-Every key is optional; a missing file means the built-in defaults, and a
-malformed value is logged and replaced rather than stopping startup.
-`Zevterm > Reload Configuration` re-reads the file without restarting the shell.
-The full key reference, defaults, includes, and error behavior are in
-[Configuration](docs/config.md).
+(`~/.config/zevterm/config.toml` when `XDG_CONFIG_HOME` is unset). Every key is
+optional, and `Zevterm > Reload Configuration` re-reads it without restarting
+the shell. See [Configuration](docs/config.md) for every key, default, and
+include rule.
 
 ## Documentation
 

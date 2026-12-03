@@ -52,10 +52,10 @@ const version = "0.1.0"
 func main() {
 	if len(os.Args) > 1 {
 		switch arg := os.Args[1]; arg {
-		case "-h", "--help", "help":
+		case "-h", "--help":
 			usage(os.Stdout)
 			return
-		case "-V", "--version", "version":
+		case "-V", "--version":
 			fmt.Printf("zevterm %s\n", version)
 			return
 		case "themes":
@@ -76,11 +76,9 @@ func main() {
 // usage writes the synopsis: no arguments opens the window, the only other
 // commands are informational, and the resolved config path says what to edit.
 func usage(w io.Writer) {
-	fmt.Fprint(w, `usage: zevterm [command]
+	fmt.Fprint(w, `usage: zevterm [command | flag]
 
 Commands:
-  help       print this help and exit
-  version    print the version and exit
   themes     list the bundled color themes
 
 Flags:

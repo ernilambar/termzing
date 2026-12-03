@@ -5,8 +5,7 @@
 With no arguments, `zevterm` opens one window running a real shell on a PTY. A
 bundled launch (Finder, Dock, or the `zevterm` CLI shim) goes through
 LaunchServices; `./zevterm` from a build directory runs the binary directly.
-Informational commands — `help`, `version`, `themes` — print and exit without
-opening a window.
+`--help`, `--version`, and `themes` print and exit without opening a window.
 
 The shell is chosen in this order: `terminal.shell` when set, then `$SHELL`,
 then the OS login shell, and only then go-term's fallback. A known shell starts
@@ -16,8 +15,8 @@ as a login shell (`-l`) so `~/.zprofile` runs; zevterm never substitutes
 ## Command line
 
 ```bash
-zevterm --help      # or -h, or `help`
-zevterm --version   # or -V, or `version`
+zevterm --help      # or -h
+zevterm --version   # or -V
 zevterm themes      # list the bundled color themes
 ```
 

@@ -98,18 +98,8 @@ hint when the chosen directory is not on it. With no arguments the shim launches
 LaunchServices supplies the Dock icon, activation, and single-instance
 behavior, and it forwards `VISUAL` and `EDITOR` so `Zevterm > Settings…` uses
 the editor your shell would. Any argument is passed to the bundle binary
-directly, so informational commands print to the terminal.
-
-The informational commands are:
-
-```bash
-zevterm --help      # or -h, or `help`
-zevterm --version   # or -V, or `version`
-zevterm themes      # list the bundled color themes
-```
-
-An unknown argument prints the usage to stderr and exits with status 2 without
-opening a window.
+directly, so informational commands print to the terminal; see
+[Command line](usage.md#command-line).
 
 ## Uninstall
 
