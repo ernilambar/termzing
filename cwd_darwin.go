@@ -5,9 +5,9 @@ package main
 #include <string.h>
 #include <sys/proc_info.h>
 
-// termzingPidCwd copies pid's current working directory into buf, returning 0 on
+// zevtermPidCwd copies pid's current working directory into buf, returning 0 on
 // success. libproc reports the resolved path, so /tmp arrives as /private/tmp.
-static int termzingPidCwd(int pid, char *buf, size_t size) {
+static int zevtermPidCwd(int pid, char *buf, size_t size) {
 	struct proc_vnodepathinfo info;
 	int n = proc_pidinfo(pid, PROC_PIDVNODEPATHINFO, 0, &info, sizeof(info));
 	if (n != sizeof(info)) {
@@ -29,7 +29,7 @@ func pidCwd(pid int) string {
 		return ""
 	}
 	buf := make([]byte, C.PROC_PIDPATHINFO_MAXSIZE)
-	if C.termzingPidCwd(C.int(pid), (*C.char)(unsafe.Pointer(&buf[0])), C.size_t(len(buf))) != 0 {
+	if C.zevtermPidCwd(C.int(pid), (*C.char)(unsafe.Pointer(&buf[0])), C.size_t(len(buf))) != 0 {
 		return ""
 	}
 	for i, b := range buf {

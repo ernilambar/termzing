@@ -10,7 +10,7 @@ import (
 // fill in, which keeps this mapping pure and testable.
 //
 // The zero value of each Cfg field is go-term's own default, so every field
-// termzing does not configure simply keeps the library behavior.
+// zevterm does not configure simply keeps the library behavior.
 func termConfig(cfg config, named term.NamedTheme, command string, env []string, dir string) term.Cfg {
 	return term.Cfg{
 		TextStyle:       gui.TextStyle{Family: cfg.Font.Family, Size: float32(cfg.Font.Size)},
@@ -20,7 +20,7 @@ func termConfig(cfg config, named term.NamedTheme, command string, env []string,
 		CursorLocked:    cfg.Terminal.CursorLock,
 		AllowOSC52Write: cfg.Terminal.AllowOSC52,
 		DownloadDir:     cfg.Terminal.DownloadDir,
-		Identity:        "termzing",
+		Identity:        "zevterm",
 		IdentityVersion: version,
 		Command:         command,
 		Args:            shellArgs(command),

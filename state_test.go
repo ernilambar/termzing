@@ -9,14 +9,14 @@ import (
 func TestStatePath(t *testing.T) {
 	dir := t.TempDir()
 	t.Setenv("XDG_STATE_HOME", dir)
-	if got, err := statePath(); err != nil || got != filepath.Join(dir, "termzing", "state.toml") {
+	if got, err := statePath(); err != nil || got != filepath.Join(dir, "zevterm", "state.toml") {
 		t.Errorf("statePath() = %q, %v; want the XDG state path", got, err)
 	}
 
 	t.Setenv("XDG_STATE_HOME", "relative")
 	home := t.TempDir()
 	t.Setenv("HOME", home)
-	if got, err := statePath(); err != nil || got != filepath.Join(home, ".local", "state", "termzing", "state.toml") {
+	if got, err := statePath(); err != nil || got != filepath.Join(home, ".local", "state", "zevterm", "state.toml") {
 		t.Errorf("statePath() = %q, %v; want the ~/.local/state fallback", got, err)
 	}
 }
@@ -25,7 +25,7 @@ func TestSaveLoadState(t *testing.T) {
 	dir := t.TempDir()
 	t.Setenv("XDG_STATE_HOME", dir)
 
-	want := state{Terminal: terminalState{Dir: "/Users/me/src/termzing"}}
+	want := state{Terminal: terminalState{Dir: "/Users/me/src/zevterm"}}
 	if err := saveState(want); err != nil {
 		t.Fatalf("saveState: %v", err)
 	}
@@ -33,7 +33,7 @@ func TestSaveLoadState(t *testing.T) {
 		t.Errorf("loadState() = %+v, want %+v", got, want)
 	}
 
-	path := filepath.Join(dir, "termzing", "state.toml")
+	path := filepath.Join(dir, "zevterm", "state.toml")
 	fi, err := os.Stat(path)
 	if err != nil {
 		t.Fatal(err)
@@ -55,7 +55,7 @@ func TestSaveLoadState(t *testing.T) {
 func TestLoadStateIgnoresBrokenFile(t *testing.T) {
 	dir := t.TempDir()
 	t.Setenv("XDG_STATE_HOME", dir)
-	path := filepath.Join(dir, "termzing", "state.toml")
+	path := filepath.Join(dir, "zevterm", "state.toml")
 	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
 		t.Fatal(err)
 	}
@@ -98,7 +98,7 @@ func TestStartDirPrecedence(t *testing.T) {
 func TestSaveDirSkipsUnusableDirectories(t *testing.T) {
 	stateHome := t.TempDir()
 	t.Setenv("XDG_STATE_HOME", stateHome)
-	stateFile := filepath.Join(stateHome, "termzing", "state.toml")
+	stateFile := filepath.Join(stateHome, "zevterm", "state.toml")
 
 	cfg := defaultConfig()
 	cfg.Terminal.Dir = t.TempDir()

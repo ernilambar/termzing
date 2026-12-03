@@ -11,22 +11,22 @@ The project is maintained by
 - Go 1.27.4 or later (see `go.mod`)
 - macOS 15 (Sequoia) or later on Apple silicon, plus Xcode Command Line
   Tools — `xcode-select --install`. The Metal backend is Objective-C, so cgo is
-  required. termzing targets darwin/arm64 only; older macOS versions are not
+  required. zevterm targets darwin/arm64 only; older macOS versions are not
   supported.
 
 ### Set up
 
 ```sh
-git clone git@github.com:ernilambar/termzing.git
-cd termzing
+git clone git@github.com:ernilambar/zevterm.git
+cd zevterm
 go mod download
-go build -o termzing .
+go build -o zevterm .
 ```
 
 ## Fix and run
 
 ```sh
-./termzing
+./zevterm
 ```
 
 This opens the native window with a live shell; it needs a graphical macOS
@@ -41,9 +41,9 @@ the identity in `appinfo.toml` — build, install, and relaunch in one step:
 ```
 
 This replaces `/Applications/<Name>.app` and kills the running copy, so any
-shell session in it is lost. It also installs a `termzing` CLI shim — in
-`/usr/local/bin` when writable, else `~/.local/bin`, unless `TERMZING_BIN_DIR`
-says otherwise — so `termzing --help` and `termzing --version` work from a shell.
+shell session in it is lost. It also installs a `zevterm` CLI shim — in
+`/usr/local/bin` when writable, else `~/.local/bin`, unless `ZEVTERM_BIN_DIR`
+says otherwise — so `zevterm --help` and `zevterm --version` work from a shell.
 `./scripts/bundle.sh` runs the quality gate and builds the same archive a
 release publishes, without installing anything:
 

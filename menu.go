@@ -16,11 +16,11 @@ import (
 // configDocsURL is where every configuration key is documented. It is pointed
 // at from the header written into a new config file, so a user who opens
 // Settings with no config yet lands on the reference instead of an empty file.
-const configDocsURL = "https://github.com/ernilambar/termzing/blob/main/docs/config.md"
+const configDocsURL = "https://github.com/ernilambar/zevterm/blob/main/docs/config.md"
 
 // configHeader is the whole content of a freshly created config file. It sets
 // no value: every key is optional, and a comment-only file parses as defaults.
-const configHeader = "# termzing configuration: every key is optional.\n" +
+const configHeader = "# zevterm configuration: every key is optional.\n" +
 	"# Reference: " + configDocsURL + "\n"
 
 // settingsActionID is the native menu item that opens the config file in the
@@ -40,13 +40,13 @@ var reloadShortcut = gui.Shortcut{Key: gui.KeyComma, Modifiers: gui.ModSuper | g
 // settingsMenuTitle is the throwaway top-level menu that carries the Settings
 // and Reload items into place. go-gui's app menu is About / separator / Quit with no slot
 // for app-defined items, so the item is declared like any other menu and then
-// moved into the app menu ("Termzing") by moveMenuItemsIntoAppMenu, which
+// moved into the app menu ("Zevterm") by moveMenuItemsIntoAppMenu, which
 // deletes this top-level menu. IncludeWindowMenu restores Cmd+W and Cmd+M,
 // which the replaced default menubar provided.
 const settingsMenuTitle = "Settings"
 
 // installMenubar replaces go-gui's default menubar with the app's own. The
-// Settings and Reload items end up in the Termzing app menu, the macOS place
+// Settings and Reload items end up in the Zevterm app menu, the macOS place
 // for such commands, via native AppKit surgery because go-gui exposes no
 // app-menu items.
 func installMenubar(app *gui.App, reload func()) {

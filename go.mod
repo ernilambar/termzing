@@ -1,4 +1,4 @@
-module github.com/ernilambar/termzing
+module github.com/ernilambar/zevterm
 
 go 1.27.4
 

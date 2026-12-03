@@ -25,12 +25,12 @@ func TestShouldConfirmQuit(t *testing.T) {
 }
 
 func TestQuitDialog(t *testing.T) {
-	d := quitDialog("Termzing")
+	d := quitDialog("Zevterm")
 	if d.DialogType != gui.DialogConfirm {
 		t.Errorf("DialogType = %v, want DialogConfirm", d.DialogType)
 	}
-	if d.Title != "Quit Termzing?" {
-		t.Errorf("Title = %q, want %q", d.Title, "Quit Termzing?")
+	if d.Title != "Quit Zevterm?" {
+		t.Errorf("Title = %q, want %q", d.Title, "Quit Zevterm?")
 	}
 	if d.DefaultButton != gui.DialogButtonYes {
 		t.Errorf("DefaultButton = %v, want DialogButtonYes", d.DefaultButton)

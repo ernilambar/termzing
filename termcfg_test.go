@@ -17,7 +17,7 @@ func TestTermConfigMapsSettings(t *testing.T) {
 	cfg.Terminal.CursorBlink = false
 	cfg.Terminal.CursorLock = true
 	cfg.Terminal.AllowOSC52 = true
-	cfg.Terminal.DownloadDir = "/tmp/termzing-downloads"
+	cfg.Terminal.DownloadDir = "/tmp/zevterm-downloads"
 	cfg.Keybindings = map[string]string{
 		"term.copy":           "Cmd+Shift+C",
 		"term.scroll-page-up": "none",
@@ -38,11 +38,11 @@ func TestTermConfigMapsSettings(t *testing.T) {
 	if !tc.AllowOSC52Write {
 		t.Error("AllowOSC52Write = false, want the configured true")
 	}
-	if tc.DownloadDir != "/tmp/termzing-downloads" {
+	if tc.DownloadDir != "/tmp/zevterm-downloads" {
 		t.Errorf("DownloadDir = %q, want the configured path", tc.DownloadDir)
 	}
-	if tc.Identity != "termzing" || tc.IdentityVersion != version {
-		t.Errorf("identity = %q %q, want termzing %q", tc.Identity, tc.IdentityVersion, version)
+	if tc.Identity != "zevterm" || tc.IdentityVersion != version {
+		t.Errorf("identity = %q %q, want zevterm %q", tc.Identity, tc.IdentityVersion, version)
 	}
 	if tc.Command != "/bin/zsh" || !reflect.DeepEqual(tc.Args, []string{"-l"}) {
 		t.Errorf("command = %q args %v, want /bin/zsh -l", tc.Command, tc.Args)

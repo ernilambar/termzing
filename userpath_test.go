@@ -101,7 +101,7 @@ func TestCommandResolvesQuotedPath(t *testing.T) {
 	if !commandResolves("sh -c true", env) {
 		t.Error("bare name on PATH did not resolve")
 	}
-	if commandResolves("termzing-no-such-editor -w", env) {
+	if commandResolves("zevterm-no-such-editor -w", env) {
 		t.Error("missing command resolved")
 	}
 }

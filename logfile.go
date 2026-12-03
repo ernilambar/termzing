@@ -11,14 +11,14 @@ import (
 // does not grow the file without bound.
 const maxLogSize = 1 << 20
 
-// logPath is ~/Library/Logs/termzing.log, the macOS place for an app's own log;
+// logPath is ~/Library/Logs/zevterm.log, the macOS place for an app's own log;
 // Console.app lists it under Log Reports.
 func logPath() (string, error) {
 	home, err := os.UserHomeDir()
 	if err != nil {
 		return "", err
 	}
-	return filepath.Join(home, "Library", "Logs", "termzing.log"), nil
+	return filepath.Join(home, "Library", "Logs", "zevterm.log"), nil
 }
 
 // openLog sends the standard logger to the log file as well as stderr. A
