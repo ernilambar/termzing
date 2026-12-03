@@ -164,6 +164,29 @@ func TestReadConfigWarnsOnUnknownKey(t *testing.T) {
 	}
 }
 
+func TestReadConfigDisableLigatures(t *testing.T) {
+	if defaultConfig().Font.DisableLigatures {
+		t.Error("DisableLigatures = true by default, want ligatures left on")
+	}
+
+	cfg, warnings := readConfig(writeConfig(t, "[font]\ndisable_ligatures = true\n"))
+	if len(warnings) != 0 {
+		t.Fatalf("warnings = %q, want none", warnings)
+	}
+	if !cfg.Font.DisableLigatures {
+		t.Error("Font.DisableLigatures = false, want the configured true")
+	}
+
+	// A wrong type costs only the key, as every other bool does.
+	cfg, warnings = readConfig(writeConfig(t, "[font]\ndisable_ligatures = \"yes\"\n"))
+	if len(warnings) != 1 || !strings.Contains(warnings[0], "font.disable_ligatures") {
+		t.Fatalf("warnings = %q, want one naming font.disable_ligatures", warnings)
+	}
+	if cfg.Font.DisableLigatures {
+		t.Error("Font.DisableLigatures = true after a wrong-typed value, want the default false")
+	}
+}
+
 func TestReadConfigIgnoresUnparseableFile(t *testing.T) {
 	cfg, warnings := readConfig(writeConfig(t, "[font\nsize = 16\n"))
 	if len(warnings) != 1 {

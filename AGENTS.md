@@ -124,7 +124,7 @@ via `npx @nilambar/flatlog`; no dependency is added to the repo. There is no
 unreleased block at present.
 Released headers are `## X.Y.Z - YYYY-MM-DD`, newest first; bullets stay flat
 and grouped `Added:` → `Changed:` → `Fixed:`. Validate the file with
-`npx @nilambar/flatlog validate 0.1.0`, which also checks that the topmost
+`npx @nilambar/flatlog validate 0.1.1`, which also checks that the topmost
 release matches `const version`; `get-release-notes` prints the bullets for a
 release. See flatlog's `CHANGELOG_GUIDE.md` for the full rule list.
 
@@ -133,7 +133,7 @@ release. See flatlog's `CHANGELOG_GUIDE.md` for the full rule list.
 Each must exit 0 before work is complete; `gofmt -l .` must print nothing:
 
 ```bash
-gofmt -l . && go vet ./... && go test ./... && go build -o zevterm . && npx @nilambar/flatlog validate 0.1.0
+gofmt -l . && go vet ./... && go test ./... && go build -o zevterm . && npx @nilambar/flatlog validate 0.1.1
 ```
 
 For UI/runtime changes, also run `./zevterm` and confirm the window opens and

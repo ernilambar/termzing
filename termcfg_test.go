@@ -75,4 +75,25 @@ func TestTermConfigDefaultsKeepOptInsOff(t *testing.T) {
 	if tc.KeyBindings != nil {
 		t.Errorf("KeyBindings = %v by default, want nil (go-term defaults)", tc.KeyBindings)
 	}
+	if tc.TextStyle.Features != nil {
+		t.Errorf("TextStyle.Features = %v by default, want nil (the font's own shaping)", tc.TextStyle.Features)
+	}
+}
+
+// The disabled-ligature set must be the one shared pointer: gui.TextStyle
+// compares Features by address, so a fresh allocation would read as a style
+// change and drop a runtime font zoom on every reload.
+func TestTermConfigDisableLigatures(t *testing.T) {
+	cfg := defaultConfig()
+	cfg.Font.Family = "Fira Code"
+	cfg.Font.Size = 14
+	cfg.Font.DisableLigatures = true
+
+	tc := termConfig(cfg, term.NamedTheme{Name: themeNameDefault, Theme: term.DefaultTheme}, "", nil, "")
+	if tc.TextStyle.Features != noLigatures {
+		t.Errorf("Features = %v, want the shared noLigatures pointer", tc.TextStyle.Features)
+	}
+	if tc.TextStyle.Family != "Fira Code" || tc.TextStyle.Size != 14 {
+		t.Errorf("font = %q %v, want Fira Code 14 kept alongside the features", tc.TextStyle.Family, tc.TextStyle.Size)
+	}
 }

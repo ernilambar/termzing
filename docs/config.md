@@ -95,10 +95,15 @@ A `min_width`/`min_height` larger than the opening size is lowered to
 | --- | --- | --- | --- |
 | `family` | string | `"Menlo"` | Font family name. An empty value quietly falls back to the default. |
 | `size` | number | `12` | Point size, from 6 through 72 inclusive. |
+| `disable_ligatures` | bool | `false` | Turn off the `liga`, `calt`, `clig` and `dlig` features, so a ligature font draws plain characters. |
 
 The size range is a usability bound: below 6 points text is unreadable, above
 72 a single cell no longer fits the 24×80 grid the PTY starts with. A value
 outside the range is logged and replaced by 12.
+
+Ligatures come from the font itself: Fira Code and JetBrains Mono draw `->`,
+`!=`, `===` and friends as single glyphs, Menlo and SF Mono do not. With
+`disable_ligatures` on, those sequences keep their plain characters.
 
 ### `[theme]`
 

@@ -91,6 +91,23 @@ func TestApplyTermConfigUnchangedCallsNothing(t *testing.T) {
 	}
 }
 
+// SetTextStyle replaces the whole style, so a reload that rebuilt it without
+// Features would turn ligatures back on behind the user's back.
+func TestApplyTermConfigCarriesDisabledLigatures(t *testing.T) {
+	old := defaultConfig()
+	next := old
+	next.Font.DisableLigatures = true
+	rec := &liveRecorder{}
+	applyTermConfig(rec, old, next, term.NamedTheme{})
+
+	if rec.style.Features != noLigatures {
+		t.Errorf("Features = %v after reload, want the shared noLigatures pointer", rec.style.Features)
+	}
+	if want := []string{"SetTextStyle"}; !reflect.DeepEqual(rec.calls, want) {
+		t.Errorf("setters = %v, want %v", rec.calls, want)
+	}
+}
+
 func TestApplyTermConfigOnlyCallsChangedSetters(t *testing.T) {
 	old := defaultConfig()
 	next := old

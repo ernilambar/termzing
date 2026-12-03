@@ -27,7 +27,7 @@ type liveSettings interface {
 // mirrors termConfig, the construction-time path; keep the two in step.
 func applyTermConfig(tm liveSettings, old, cfg config, named term.NamedTheme) {
 	if old.Font != cfg.Font {
-		tm.SetTextStyle(gui.TextStyle{Family: cfg.Font.Family, Size: float32(cfg.Font.Size)})
+		tm.SetTextStyle(fontTextStyle(cfg.Font))
 	}
 	if old.Theme != cfg.Theme {
 		tm.SetTheme(named.Theme)

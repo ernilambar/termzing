@@ -33,8 +33,9 @@ import (
 //	padding         = 8      # inset between the window edge and the terminal
 //
 //	[font]
-//	family = "Menlo"
-//	size   = 12
+//	family            = "Menlo"
+//	size              = 12
+//	disable_ligatures = false  # liga/calt/clig/dlig off
 //
 //	[theme]
 //	name = "Catppuccin Mocha"  # any bundled theme; empty: go-term's default
@@ -111,6 +112,15 @@ type windowConfig struct {
 type fontConfig struct {
 	Family string  `toml:"family"`
 	Size   float64 `toml:"size"`
+	// DisableLigatures turns off the OpenType features programming fonts use
+	// to draw ligatures (liga, calt, clig, dlig), so "->" stays two cells
+	// instead of one glyph. Off by default: a font that ships them is the one
+	// the user asked for. calt carries most of them, because Fira Code and
+	// JetBrains Mono draw their forms as contextual alternates, not as liga.
+	// The set needs go-glyph v1.31.0, the first release that hands OpenType
+	// features to the shaper. go.mod pins it; a downgrade below that silently
+	// drops the set before HarfBuzz and the key stops doing anything.
+	DisableLigatures bool `toml:"disable_ligatures"`
 }
 
 type themeConfig struct {
