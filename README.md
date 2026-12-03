@@ -29,6 +29,7 @@ With no arguments, `zevterm` opens the window on your login shell. The remaining
 commands are informational:
 
 ```bash
+zevterm             # open the window on your login shell
 zevterm --help      # or -h, or `help`
 zevterm --version   # or -V, or `version`
 zevterm themes      # list the bundled color themes
