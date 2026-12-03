@@ -1,9 +1,46 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
   <title>Zevterm</title>
-  <desc>Full-bleed app icon: opaque canvas, macOS applies the squircle mask.</desc>
-  <rect width="1024" height="1024" fill="#F3F1EB"/>
-  <g fill="none" stroke="#15181D" stroke-width="104" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M300 330 L540 512 L300 694"/>
+  <desc>Full-bleed app icon: opaque canvas, macOS applies the squircle mask. A sculptural violet Z with a mint cursor.</desc>
+  <defs>
+    <linearGradient id="bg" x1="104" y1="62" x2="918" y2="970" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#322060"/>
+      <stop offset="0.42" stop-color="#1B173D"/>
+      <stop offset="1" stop-color="#0C1226"/>
+    </linearGradient>
+    <radialGradient id="halo" cx="0" cy="0" r="1" gradientTransform="translate(720 282) rotate(132) scale(620 520)">
+      <stop stop-color="#9B72FF" stop-opacity="0.34"/>
+      <stop offset="1" stop-color="#9B72FF" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="z" x1="294" y1="274" x2="732" y2="746" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#F2E9FF"/>
+      <stop offset="0.24" stop-color="#C9A8FF"/>
+      <stop offset="0.58" stop-color="#9673F4"/>
+      <stop offset="1" stop-color="#6A4FD0"/>
+    </linearGradient>
+    <linearGradient id="zShade" x1="512" y1="280" x2="512" y2="746" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFFFFF" stop-opacity="0.2"/>
+      <stop offset="0.5" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="zShadow" x="176" y="178" width="680" height="690" filterUnits="userSpaceOnUse">
+      <feDropShadow dx="0" dy="30" stdDeviation="26" flood-color="#050816" flood-opacity="0.52"/>
+    </filter>
+    <clipPath id="zClip">
+      <path d="M292 264H732V374L452 646H732V760H276V650L556 378H292V264Z"/>
+    </clipPath>
+  </defs>
+  <rect width="1024" height="1024" fill="url(#bg)"/>
+  <rect width="1024" height="1024" fill="url(#halo)"/>
+  <path d="M0 206C214 308 330 278 480 176C646 64 800 90 1024 244V0H0V206Z" fill="#C19AFF" opacity="0.035"/>
+  <path d="M128 792C292 704 420 728 554 816C694 908 828 898 924 816" fill="none" stroke="#A58AFF" stroke-opacity="0.08" stroke-width="3"/>
+  <g filter="url(#zShadow)">
+    <path d="M292 264H732V374L452 646H732V760H276V650L556 378H292V264Z" fill="url(#z)"/>
+    <g clip-path="url(#zClip)">
+      <path d="M292 264H732V374L452 646H732V760H276V650L556 378H292V264Z" fill="url(#zShade)"/>
+      <path d="M222 734L662 294" stroke="#FFFFFF" stroke-opacity="0.12" stroke-width="48"/>
+      <ellipse cx="650" cy="760" rx="280" ry="120" fill="#392577" opacity="0.2"/>
+    </g>
   </g>
-  <rect x="604" y="574" width="120" height="120" rx="24" fill="#15181D"/>
+  <path d="M302 284H714" stroke="#FFFFFF" stroke-opacity="0.34" stroke-width="6" stroke-linecap="round"/>
+  <rect x="612" y="664" width="104" height="68" rx="20" fill="#71F6D4"/>
+  <rect x="624" y="676" width="80" height="44" rx="13" fill="#B8FFEF" opacity="0.7"/>
 </svg>

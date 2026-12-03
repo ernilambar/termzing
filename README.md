@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/icon-dock.png" alt="Zevterm app icon" width="160" height="160">
+</p>
+
 # Zevterm
 
 **One window. One shell. Nothing in the way.**
