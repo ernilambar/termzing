@@ -7,6 +7,8 @@
 #   ZEVTERM_VERSION       install a specific release (0.1.0 or v0.1.0)
 #   ZEVTERM_INSTALL_DIR   install here instead of /Applications or ~/Applications
 #   ZEVTERM_NO_OPEN=1     install without launching the app
+#   ZEVTERM_BIN_DIR       install the zevterm CLI shim here instead of
+#                         /usr/local/bin or ~/.local/bin
 #
 # The release bundle is ad hoc signed, so the quarantine attribute is removed;
 # without that Finder refuses the first launch.
@@ -22,12 +24,14 @@ usage() {
 usage: install.sh
 
 Downloads the latest zevterm release, verifies its checksum, and installs the
-app bundle to /Applications (or ~/Applications when that is not writable).
+app bundle to /Applications (or ~/Applications when that is not writable),
+plus a `zevterm` CLI shim in /usr/local/bin (or ~/.local/bin).
 
 Environment:
   ZEVTERM_VERSION       install a specific release (0.1.0 or v0.1.0)
   ZEVTERM_INSTALL_DIR   install here instead of /Applications or ~/Applications
   ZEVTERM_NO_OPEN=1     install without launching the app
+  ZEVTERM_BIN_DIR       install the CLI shim here
 EOF
 }
 
@@ -90,7 +94,7 @@ curl -fsSL --retry 3 -o "$tmp/$archive" "$base/$archive"
 curl -fsSL --retry 3 -o "$tmp/SHA256SUMS" "$base/SHA256SUMS"
 
 printf '==> verifying checksum\n'
-(cd "$tmp" && shasum -a 256 -c SHA256SUMS)
+(cd "$tmp" >/dev/null && shasum -a 256 -c SHA256SUMS)
 
 printf '==> extracting\n'
 ditto -x -k "$tmp/$archive" "$tmp/out"
@@ -132,6 +136,50 @@ lsregister="/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchS
 "$lsregister" -f "$dest" 2>/dev/null || true
 
 printf 'Installed %s %s to %s\n' "$app_name" "${tag#v}" "$dest"
+
+# Mirrors the shim in scripts/dev.sh; this script is piped from curl, so it
+# cannot share it. The CLI is a shim, not a symlink to the app's main binary: a
+# bare `zevterm` must go through open(1) so LaunchServices gives the app its
+# Dock icon, activation and single-instance behavior, while informational
+# commands exec the bundle binary directly so their output reaches the
+# terminal. /usr/local/bin is root-owned on stock macOS, so fall back to a
+# per-user directory rather than asking for sudo.
+bin_dir="${ZEVTERM_BIN_DIR:-}"
+if [ -z "$bin_dir" ]; then
+    if [ -d /usr/local/bin ] && [ -w /usr/local/bin ]; then
+        bin_dir=/usr/local/bin
+    else
+        bin_dir="$HOME/.local/bin"
+    fi
+fi
+mkdir -p "$bin_dir"
+cli="$bin_dir/zevterm"
+cat >"$cli" <<EOF
+#!/bin/sh
+# Installed by zevterm's installer.
+app="$dest"
+if [ "\$#" -eq 0 ]; then
+    # open(1) launches through LaunchServices, which does not inherit this
+    # shell's environment; forward the editor variables so Zevterm >
+    # Settings… uses the editor this shell would. They only apply to a cold
+    # start: an app that is already running is just brought to the front.
+    set -- "\$app"
+    if [ -n "\$VISUAL" ]; then set -- --env "VISUAL=\$VISUAL" "\$@"; fi
+    if [ -n "\$EDITOR" ]; then set -- --env "EDITOR=\$EDITOR" "\$@"; fi
+    exec open "\$@"
+fi
+exec "\$app/Contents/MacOS/zevterm" "\$@"
+EOF
+chmod +x "$cli"
+
+printf 'Installed CLI %s\n' "$cli"
+case ":$PATH:" in
+    *":$bin_dir:"*) ;;
+    *)
+        printf 'note: %s is not on PATH; add it to run zevterm directly:\n' "$bin_dir"
+        printf '  export PATH="%s:$PATH"\n' "$bin_dir"
+        ;;
+esac
 
 if [ "${ZEVTERM_NO_OPEN:-0}" != "1" ]; then
     if ! open "$dest"; then

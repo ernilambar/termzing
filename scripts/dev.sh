@@ -141,7 +141,7 @@ mkdir -p "$bin_dir"
 cli="$bin_dir/zevterm"
 cat >"$cli" <<EOF
 #!/bin/sh
-# Installed by zevterm's scripts/dev.sh.
+# Installed by zevterm's installer.
 app="$dest"
 if [ "\$#" -eq 0 ]; then
     # open(1) launches through LaunchServices, which does not inherit this

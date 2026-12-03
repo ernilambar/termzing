@@ -102,7 +102,8 @@ gofmt -w .
   `appinfo.toml`; it repeats the display name and mirrors the release archive
   name. It installs to `/Applications`, falls back to `~/Applications`, verifies
   `SHA256SUMS`, strips quarantine, and is syntax-checked by the release
-  workflow.
+  workflow. It also writes the `zevterm` CLI shim, a copy of the one in
+  `dev.sh`; change both together.
 - New dependencies go through `go.mod`/`go.sum`.
 - **go-term** is used unmodified from upstream (`v0.20.0` in `go.mod`). There
   are no local patches, vendored copy, or update script.

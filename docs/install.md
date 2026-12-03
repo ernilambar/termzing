@@ -25,18 +25,16 @@ curl -fsSL https://raw.githubusercontent.com/ernilambar/zevterm/main/scripts/ins
 
 The script picks the latest tag, downloads the archive and `SHA256SUMS`,
 verifies the checksum, installs to `/Applications` when writable and otherwise
-to `~/Applications`, removes the quarantine attribute, and launches the app. It
-needs no `sudo`; set `ZEVTERM_INSTALL_DIR` to choose another directory,
-`ZEVTERM_VERSION` to install a specific release, and `ZEVTERM_NO_OPEN=1` to skip
-the launch:
+to `~/Applications`, removes the quarantine attribute, installs the
+[`zevterm` CLI shim](#the-zevterm-command), and launches the app. It needs no
+`sudo`; set `ZEVTERM_INSTALL_DIR` to choose another app directory,
+`ZEVTERM_BIN_DIR` to choose the shim directory, `ZEVTERM_VERSION` to install a
+specific release, and `ZEVTERM_NO_OPEN=1` to skip the launch:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/ernilambar/zevterm/main/scripts/install.sh |
     ZEVTERM_VERSION=0.1.0 ZEVTERM_NO_OPEN=1 bash
 ```
-
-The installer adds only the app bundle; the `zevterm` CLI shim below comes from
-`scripts/dev.sh`.
 
 ### Install the archive by hand
 
@@ -93,10 +91,10 @@ use `go build -o zevterm .` for a quick loop.
 
 ## The `zevterm` command
 
-`dev.sh` installs a `zevterm` CLI shim in `/usr/local/bin` when that directory
-is writable, otherwise in `~/.local/bin`. Set `ZEVTERM_BIN_DIR` to choose
-another directory; the script prints a `PATH` hint when the chosen directory
-is not on it. With no arguments the shim launches through `open(1)`, so
+The installer and `dev.sh` both install a `zevterm` CLI shim in
+`/usr/local/bin` when that directory is writable, otherwise in `~/.local/bin`.
+Set `ZEVTERM_BIN_DIR` to choose another directory; the scripts print a `PATH`
+hint when the chosen directory is not on it. With no arguments the shim launches through `open(1)`, so
 LaunchServices supplies the Dock icon, activation, and single-instance
 behavior, and it forwards `VISUAL` and `EDITOR` so `Zevterm > Settings…` uses
 the editor your shell would. Any argument is passed to the bundle binary
@@ -119,7 +117,7 @@ Remove the bundle and the CLI shim directly:
 
 ```bash
 rm -rf "/Applications/<Name>.app"
-rm -f /usr/local/bin/zevterm ~/.local/bin/zevterm   # whichever dev.sh installed
+rm -f /usr/local/bin/zevterm ~/.local/bin/zevterm   # whichever was installed
 ```
 
 User data is separate from the bundle:
