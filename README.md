@@ -9,23 +9,19 @@ font, theme, and terminal.
 
 ## Quick start
 
-macOS 15 or later on Apple silicon is required. Download and install the
-release archive:
+macOS 15 or later on Apple silicon is required. Install the latest release:
 
 ```bash
-unzip Zevterm-macos-arm64.zip
-xattr -dr com.apple.quarantine Zevterm.app
-mv Zevterm.app /Applications/
-open /Applications/Zevterm.app
+curl -fsSL https://raw.githubusercontent.com/ernilambar/zevterm/main/scripts/install.sh | bash
 ```
 
-Get the zip and its `SHA256SUMS` from the
-[latest release](https://github.com/ernilambar/zevterm/releases/latest); the app
-is ad hoc signed, so removing the quarantine attribute avoids a Gatekeeper
-detour on first launch.
+The script verifies the release checksum, installs to `/Applications` (or
+`~/Applications` when that is not writable), removes the quarantine attribute,
+and launches the app. Set `ZEVTERM_VERSION`, `ZEVTERM_INSTALL_DIR`, or
+`ZEVTERM_NO_OPEN=1` to override that.
 
-For a source build, the app-bundle scripts, and the `zevterm` command-line shim,
-see [Installing](docs/install.md).
+For a manual archive install, a source build, the app-bundle scripts, and the
+`zevterm` command-line shim, see [Installing](docs/install.md).
 
 ## Usage
 

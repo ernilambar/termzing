@@ -98,6 +98,11 @@ gofmt -w .
   run before `tm.Close()`. `terminal.dir` pins the start directory and disables
   writes. The directory is the OSC 7 report (`cwdLocalPath`, local host only),
   else the process cwd (`cwd_darwin.go`, libproc). Writes are atomic, 0600.
+- **Installer:** `scripts/install.sh` is piped from `curl`, so it cannot read
+  `appinfo.toml`; it repeats the display name and mirrors the release archive
+  name. It installs to `/Applications`, falls back to `~/Applications`, verifies
+  `SHA256SUMS`, strips quarantine, and is syntax-checked by the release
+  workflow.
 - New dependencies go through `go.mod`/`go.sum`.
 - **go-term** is used unmodified from upstream (`v0.20.0` in `go.mod`). There
   are no local patches, vendored copy, or update script.

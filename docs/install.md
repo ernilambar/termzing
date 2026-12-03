@@ -15,9 +15,33 @@ Running the bare binary needs Go 1.27.4+ and the Xcode Command Line Tools
 ## Install from a release
 
 Pushing a `v*` tag publishes `<Name>-macos-arm64.zip` and `SHA256SUMS` on the
-[GitHub release](https://github.com/ernilambar/zevterm/releases/latest). The
-bundle is ad hoc signed, so macOS quarantines it and
-Finder refuses the first launch until the attribute is removed:
+[GitHub release](https://github.com/ernilambar/zevterm/releases/latest).
+
+### With the installer
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/ernilambar/zevterm/main/scripts/install.sh | bash
+```
+
+The script picks the latest tag, downloads the archive and `SHA256SUMS`,
+verifies the checksum, installs to `/Applications` when writable and otherwise
+to `~/Applications`, removes the quarantine attribute, and launches the app. It
+needs no `sudo`; set `ZEVTERM_INSTALL_DIR` to choose another directory,
+`ZEVTERM_VERSION` to install a specific release, and `ZEVTERM_NO_OPEN=1` to skip
+the launch:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/ernilambar/zevterm/main/scripts/install.sh |
+    ZEVTERM_VERSION=0.1.0 ZEVTERM_NO_OPEN=1 bash
+```
+
+The installer adds only the app bundle; the `zevterm` CLI shim below comes from
+`scripts/dev.sh`.
+
+### Install the archive by hand
+
+The bundle is ad hoc signed, so macOS quarantines it and Finder refuses the
+first launch until the attribute is removed:
 
 ```bash
 unzip <Name>-macos-arm64.zip
